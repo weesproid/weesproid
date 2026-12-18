@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WS SEL — Live Chat Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            navy: { 50: '#EFF6FF', 100: '#DBEAFE', 600: '#1D4ED8', 700: '#1E40AF', 800: '#1E3A8A', 900: '#172554' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F8FAFC; color: #0F172A; }
+    @keyframes smoothAppear {
+      0% { opacity: 0; transform: translateY(16px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .stagger-item { opacity: 0; will-change: transform, opacity; animation: smoothAppear 0.58s cubic-bezier(0.16,1,0.3,1) forwards; }
+    @keyframes chatPop {
+      0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .chat-bubble { animation: chatPop 0.25s cubic-bezier(0.16,1,0.3,1) forwards; }
+    @keyframes slideInRight {
+      0% { opacity: 0; transform: translateX(30px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .slide-in-right { animation: slideInRight 0.28s cubic-bezier(0.16,1,0.3,1) forwards; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fadeIn 0.2s ease forwards; }
+    .chat-user-unread { color: #DC2626 !important; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 overflow-hidden">
+
+  <!-- LOADING / AUTH CHECK -->
+  <div id="loadingScreen" class="fixed inset-0 z-50 bg-white flex items-center justify-center">
+    <div class="text-center space-y-3">
+      <div class="w-10 h-10 mx-auto rounded-full border-4 border-slate-200 border-t-navy-800 animate-spin"></div>
+      <p class="text-xs text-slate-500">Memuat Live Chat...</p>
+    </div>
+  </div>
+
+  <!-- VIEW 1: DAFTAR USER (pilih user) -->
+  <div id="listView" class="hidden h-screen flex flex-col bg-slate-50">
+    <header class="bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <button onclick="backToAdmin()" class="p-2 rounded-xl bg-slate-100 hover:bg-navy-50 text-slate-700 hover:text-navy-800 transition" title="Kembali ke Admin Panel">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <img src="./logo.png" alt="Logo" class="w-9 h-9 rounded-xl object-cover border border-slate-200 bg-white shrink-0" />
+        <div>
+          <h1 class="font-extrabold text-base text-slate-900">Live Chat</h1>
+          <p class="text-[11px] text-slate-500">Pilih user untuk membalas pesan</p>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
+      </span>
+    </header>
+
+    <div class="flex-1 overflow-y-auto scrollbar-thin p-4">
+      <div class="max-w-3xl mx-auto">
+        <!-- Search -->
+        <div class="relative mb-4">
+          <svg class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="searchChatUsers" oninput="renderChatUsersList()" placeholder="Cari username..."
+            class="w-full pl-11 pr-4 py-3 text-sm bg-white border border-slate-200 rounded-2xl focus:outline-none focus:border-navy-800 focus:ring-2 focus:ring-navy-800/10 shadow-sm" />
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <span class="text-[11px] text-slate-500 font-medium">Total Chat</span>
+            <p id="statTotalChats" class="text-lg font-extrabold text-navy-800 mt-1">0</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <span class="text-[11px] text-slate-500 font-medium">Belum Dibaca</span>
+            <p id="statUnreadChats" class="text-lg font-extrabold text-red-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- User list -->
+        <div id="chatUserList" class="space-y-2">
+          <p class="text-xs text-slate-400 text-center py-8">Memuat daftar chat...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: CHAT ROOM FULL SCREEN -->
+  <div id="roomView" class="hidden fixed inset-0 z-40 bg-slate-50 flex flex-col slide-in-right">
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0 shadow-sm">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <button onclick="backToList()" class="p-2 rounded-xl bg-slate-100 hover:bg-navy-50 text-slate-700 hover:text-navy-800 transition shrink-0" title="Kembali ke daftar chat">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div id="roomAvatar" class="w-10 h-10 rounded-full bg-navy-800 text-white font-bold text-sm flex items-center justify-center shrink-0">?</div>
+        <div class="min-w-0">
+          <p id="roomUsername" class="font-extrabold text-sm text-slate-900 truncate">@user</p>
+          <p id="roomStatus" class="text-[11px] text-slate-500">Online sekarang</p>
+        </div>
+      </div>
+      <button onclick="backToAdmin()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition flex items-center gap-1.5 shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        Keluar Chat
+      </button>
+    </header>
+
+    <!-- Messages -->
+    <div id="roomMessages" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-3 bg-gradient-to-b from-slate-50 to-slate-100">
+      <p class="text-xs text-slate-400 text-center py-6">Belum ada pesan.</p>
+    </div>
+
+    <!-- Input -->
+    <form onsubmit="sendChatMessage(event)" class="bg-white border-t border-slate-200 p-3 flex gap-2 shrink-0">
+      <input type="text" id="roomInput" placeholder="Tulis balasan..."
+        class="flex-1 px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-navy-800 focus:ring-2 focus:ring-navy-800/10" />
+      <button type="submit" class="px-5 py-3 bg-navy-800 hover:bg-navy-900 text-white text-sm font-bold rounded-2xl flex items-center gap-1.5 transition shadow-sm shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        Kirim
+      </button>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, push, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPDHQaKg9zGmNHJc44QyDeIGzanO4qVI8",
+      authDomain: "wssell-c358c.firebaseapp.com",
+      databaseURL: "https://wssell-c358c-default-rtdb.firebaseio.com",
+      projectId: "wssell-c358c",
+      storageBucket: "wssell-c358c.firebasestorage.app",
+      messagingSenderId: "539930880769",
+      appId: "1:539930880769:web:d8b1fe173e4e8c51494900",
+      measurementId: "G-J488QN4MJZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let chatsCache = {};
+    let selectedUser = null;
+    let currentMessages = {};
+    let chatListener = null;
+    let lastSeenChatCounts = JSON.parse(localStorage.getItem("wssel_admin_chat_seen") || "{}");
+    let currentView = "list";
+
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+    // ===== AUTH CHECK =====
+    if (sessionStorage.getItem("wssel_admin_auth") !== "1") {
+      // Belum login admin → redirect ke admin.html
+      location.replace("./admin.html");
+    } else {
+      document.getElementById("loadingScreen").classList.add("hidden");
+      document.getElementById("listView").classList.remove("hidden");
+      startChatsListener();
+    }
+
+    function backToAdmin() {
+      location.href = "./admin.html";
+    }
+    window.backToAdmin = backToAdmin;
+
+    window.backToList = () => {
+      currentView = "list";
+      selectedUser = null;
+      if (chatListener) { chatListener(); chatListener = null; }
+      document.getElementById("roomView").classList.add("hidden");
+      document.getElementById("listView").classList.remove("hidden");
+      renderChatUsersList();
+    };
+
+    // ===== LISTENER ALL CHATS =====
+    function startChatsListener() {
+      onValue(query(ref(db, "chats"), limitToLast(50)), (snap) => {
+        chatsCache = snap.val() || {};
+        updateListStats();
+        if (currentView === "list") renderChatUsersList();
+      });
+    }
+
+    function updateListStats() {
+      const usernames = Object.keys(chatsCache);
+      const total = usernames.length;
+      let unread = 0;
+      usernames.forEach(u => {
+        const msgs = chatsCache[u] || {};
+        const lastSeen = Number(lastSeenChatCounts[u] || 0);
+        const sorted = Object.values(msgs)
+          .filter(m => m.text !== "Admin akan membalas secepat waktu")
+          .sort((a, b) => b.timestamp - a.timestamp);
+        const unreadCount = sorted.filter(m => m.sender === "user" && m.timestamp > lastSeen).length;
+        if (unreadCount > 0) unread++;
+      });
+      document.getElementById("statTotalChats").textContent = total;
+      document.getElementById("statUnreadChats").textContent = unread;
+    }
+
+    // ===== RENDER DAFTAR USER =====
+    window.renderChatUsersList = () => {
+      const q = (document.getElementById("searchChatUsers")?.value || "").toLowerCase().trim();
+      let usernames = Object.keys(chatsCache);
+      if (q) usernames = usernames.filter(u => u.toLowerCase().includes(q));
+      const el = document.getElementById("chatUserList");
+      if (!usernames.length) {
+        el.innerHTML = `<div class="text-center py-12"><p class="text-xs text-slate-400">${q ? "Tidak ada chat yang cocok." : "Belum ada chat dari user."}</p></div>`;
+        return;
+      }
+
+      // Sort by last message timestamp desc
+      const sorted = usernames.sort((a, b) => {
+        const lastA = Object.values(chatsCache[a] || {}).filter(m => m.text !== "Admin akan membalas secepat waktu").sort((x, y) => y.timestamp - x.timestamp)[0];
+        const lastB = Object.values(chatsCache[b] || {}).filter(m => m.text !== "Admin akan membalas secepat waktu").sort((x, y) => y.timestamp - x.timestamp)[0];
+        return (lastB?.timestamp || 0) - (lastA?.timestamp || 0);
+      });
+
+      el.innerHTML = sorted.map(u => {
+        const lastSeen = Number(lastSeenChatCounts[u] || 0);
+        const msgs = chatsCache[u] || {};
+        const sortedMsgs = Object.values(msgs)
+          .filter(m => m.text !== "Admin akan membalas secepat waktu")
+          .sort((a, b) => b.timestamp - a.timestamp);
+        const unreadCount = sortedMsgs.filter(m => m.sender === "user" && m.timestamp > lastSeen).length;
+        const hasUnread = unreadCount > 0;
+        const lastMsg = sortedMsgs[0];
+        const lastPreview = lastMsg
+          ? (lastMsg.sender === "user" ? "" : "Anda: ") + lastMsg.text.slice(0, 45) + (lastMsg.text.length > 45 ? "..." : "")
+          : "Belum ada pesan";
+        const lastTime = lastMsg ? formatTime(lastMsg.timestamp) : "";
+        const avatarLetter = u[0].toUpperCase();
+        const avatarClass = hasUnread
+          ? "bg-red-500 text-white"
+          : "bg-navy-50 text-navy-800 border border-navy-100";
+        const cardClass = hasUnread
+          ? "bg-red-50/70 border-red-200 hover:bg-red-50"
+          : "bg-white border-slate-200 hover:bg-slate-50";
+
+        return `
+          <button onclick="openChatRoom('${u}')" class="w-full text-left p-4 rounded-2xl border ${cardClass} transition flex items-center gap-3 shadow-sm">
+            <div class="w-12 h-12 rounded-full ${avatarClass} flex items-center justify-center font-bold text-base shrink-0">${avatarLetter}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-sm ${hasUnread ? "text-red-700" : "text-slate-900"} truncate">@${escapeHtml(u)}</span>
+                <span class="text-[10px] ${hasUnread ? "text-red-500 font-bold" : "text-slate-400"} shrink-0">${lastTime}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <span class="text-xs ${hasUnread ? "text-red-600 font-semibold" : "text-slate-500"} truncate">${escapeHtml(lastPreview)}</span>
+                ${hasUnread ? `<span class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm">${unreadCount > 99 ? "99+" : unreadCount}</span>` : ""}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join("");
+    };
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      if (sameDay) return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+      if (d.toDateString() === yesterday.toDateString()) return "Kemarin";
+      return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit" });
+    }
+
+    // ===== OPEN CHAT ROOM =====
+    window.openChatRoom = (username) => {
+      selectedUser = username;
+      currentView = "room";
+      document.getElementById("listView").classList.add("hidden");
+      document.getElementById("roomView").classList.remove("hidden");
+      document.getElementById("roomUsername").textContent = `@${username}`;
+      document.getElementById("roomAvatar").textContent = username[0].toUpperCase();
+      document.getElementById("roomStatus").textContent = "Online sekarang";
+
+      // Mark as seen immediately
+      const msgs = chatsCache[username] || {};
+      const lastMsg = Object.values(msgs).filter(m => m.text !== "Admin akan membalas secepat waktu").sort((a, b) => b.timestamp - a.timestamp)[0];
+      if (lastMsg) {
+        lastSeenChatCounts[username] = lastMsg.timestamp;
+        localStorage.setItem("wssel_admin_chat_seen", JSON.stringify(lastSeenChatCounts));
+      }
+
+      // Attach listener for this specific user's chat
+      if (chatListener) { chatListener(); chatListener = null; }
+      const q = query(ref(db, `chats/${username}`), limitToLast(200));
+      chatListener = onValue(q, (snap) => {
+        currentMessages = snap.val() || {};
+        renderRoomMessages();
+        // Update last seen while room is open
+        const msgs2 = Object.values(currentMessages).filter(m => m.text !== "Admin akan membalas secepat waktu").sort((a, b) => b.timestamp - a.timestamp)[0];
+        if (msgs2) {
+          lastSeenChatCounts[username] = msgs2.timestamp;
+          localStorage.setItem("wssel_admin_chat_seen", JSON.stringify(lastSeenChatCounts));
+        }
+      });
+
+      // Focus input
+      setTimeout(() => document.getElementById("roomInput")?.focus(), 300);
+    };
+
+    // ===== RENDER MESSAGES IN ROOM =====
+    function renderRoomMessages() {
+      const box = document.getElementById("roomMessages");
+      const msgs = Object.values(currentMessages || {})
+        .filter(m => m.text !== "Admin akan membalas secepat waktu")
+        .sort((a, b) => a.timestamp - b.timestamp);
+      if (!msgs.length) {
+        box.innerHTML = `<div class="flex flex-col items-center justify-center h-full text-center py-12">
+          <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+            <svg class="w-7 h-7 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+          </div>
+          <p class="text-xs text-slate-400">Belum ada pesan dari user.</p>
+        </div>`;
+        return;
+      }
+
+      // Group by date
+      let html = "";
+      let lastDate = "";
+      msgs.forEach(m => {
+        const d = new Date(m.timestamp);
+        const dateStr = d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        if (dateStr !== lastDate) {
+          html += `<div class="flex justify-center my-4"><span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-semibold text-slate-500 shadow-sm">${dateStr}</span></div>`;
+          lastDate = dateStr;
+        }
+        const isAdmin = m.sender === "admin";
+        const time = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        html += `<div class="flex ${isAdmin ? "justify-end" : "justify-start"} chat-bubble">
+          <div class="max-w-[70%] ${isAdmin ? "items-end" : "items-start"} flex flex-col">
+            <div class="px-4 py-2.5 rounded-2xl text-sm shadow-sm ${isAdmin ? "bg-navy-800 text-white rounded-br-md" : "bg-white border border-slate-200 text-slate-800 rounded-bl-md"}">
+              ${escapeHtml(m.text)}
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 px-1">${time}</span>
+          </div>
+        </div>`;
+      });
+      box.innerHTML = html;
+      setTimeout(() => { box.scrollTop = box.scrollHeight; }, 50);
+    }
+
+    // ===== SEND MESSAGE =====
+    window.sendChatMessage = async (e) => {
+      e.preventDefault();
+      if (!selectedUser) return;
+      const inp = document.getElementById("roomInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      await push(ref(db, `chats/${selectedUser}`), { sender: "admin", text, timestamp: Date.now() });
+    };
+
+    // ===== KEYBOARD SHORTCUTS =====
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && currentView === "room") backToList();
+    });
+  </script>
+</body>
+</html>
