@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WS SEL — Admin Control Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            navy: { 50: '#EFF6FF', 100: '#DBEAFE', 600: '#1D4ED8', 700: '#1E40AF', 800: '#1E3A8A', 900: '#172554' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F8FAFC; color: #0F172A; }
+    @keyframes smoothAppear { 0% { opacity: 0; transform: translateY(16px) scale(0.985); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .stagger-item { opacity: 0; will-change: transform, opacity; animation: smoothAppear 0.58s cubic-bezier(0.16,1,0.3,1) forwards; }
+    .nav-active { background: #EFF6FF; color: #1E3A8A; font-weight: 700; }
+    .nav-inactive { color: #64748B; font-weight: 600; }
+    .nav-inactive:hover { background: #F1F5F9; color: #1E3A8A; }
+    #sidebar { transition: width 0.28s cubic-bezier(0.16,1,0.3,1), transform 0.28s cubic-bezier(0.16,1,0.3,1); }
+    #mainWrap { transition: margin-left 0.28s cubic-bezier(0.16,1,0.3,1); }
+    .sidebar-collapsed #sidebar { width: 68px; }
+    .sidebar-collapsed #mainWrap { margin-left: 68px; }
+    .sidebar-collapsed .nav-label { display: none; }
+    .sidebar-collapsed .nav-badge { position: absolute; top: 4px; right: 4px; min-width: 14px; height: 14px; font-size: 9px; padding: 0 3px; }
+    .sidebar-collapsed .sidebar-brand-text { display: none; }
+    .sidebar-collapsed .sidebar-footer-text { display: none; }
+    .sidebar-collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+    .sidebar-collapsed .nav-item svg { margin: 0; }
+    .sidebar-collapsed #sidebarNav { padding-left: 6px; padding-right: 6px; }
+    .sidebar-collapsed .sidebar-footer { padding: 8px 6px; }
+    .sidebar-collapsed .sidebar-footer button { padding: 8px 0; text-align: center; }
+    @media (max-width: 768px) {
+      #sidebar { position: fixed; transform: translateX(-100%); width: 240px !important; }
+      #mainWrap { margin-left: 0 !important; }
+      .sidebar-open #sidebar { transform: translateX(0); }
+      .sidebar-collapsed #sidebar { transform: translateX(-100%); width: 240px !important; }
+      .sidebar-collapsed .nav-label, .sidebar-collapsed .sidebar-brand-text, .sidebar-collapsed .sidebar-footer-text { display: inline !important; }
+      .sidebar-collapsed .nav-item { justify-content: flex-start !important; padding-left: 12px !important; padding-right: 12px !important; }
+      .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 35; }
+      .sidebar-open .sidebar-overlay { display: block; }
+    }
+    .otp-timer { font-variant-numeric: tabular-nums; }
+    .copy-btn { transition: all 0.15s ease; }
+    .copy-btn:active { transform: scale(0.95); }
+    .admin-page { animation: smoothAppear 0.45s cubic-bezier(0.16,1,0.3,1) forwards; }
+    .card-hover { transition: transform 0.22s cubic-bezier(0.16,1,0.3,1), box-shadow 0.22s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -10px rgba(15,23,42,0.14); }
+    button { transition: all 0.18s cubic-bezier(0.16,1,0.3,1); }
+    button:active { transform: scale(0.97); }
+    #ordersList > div, #withdrawalsList > div { transition: background 0.15s ease, transform 0.15s ease; }
+    #ordersList > div:hover, #withdrawalsList > div:hover { background: #F8FAFC; }
+    body { background: linear-gradient(180deg, #F1F5F9 0%, #F8FAFC 40%); }
+    #sidebar {
+      background: linear-gradient(180deg, #0F172A 0%, #1E3A8A 100%);
+      border-right: none;
+      box-shadow: 8px 0 32px -16px rgba(15,23,42,0.35);
+    }
+    #sidebar .nav-item, #sidebar .nav-inactive { color: rgba(255,255,255,0.72) !important; background: transparent; }
+    #sidebar .nav-item:hover, #sidebar .nav-inactive:hover { background: rgba(255,255,255,0.1) !important; color: #fff !important; }
+    #sidebar .nav-active { background: rgba(255,255,255,0.16) !important; color: #fff !important; font-weight: 700; }
+    #sidebar .sidebar-brand-text, #sidebar .nav-label { color: inherit; }
+    #sidebar .sidebar-footer { border-top-color: rgba(255,255,255,0.12) !important; }
+    #sidebar .sidebar-footer button { background: rgba(255,255,255,0.08) !important; border-color: rgba(255,255,255,0.12) !important; color: rgba(255,255,255,0.85) !important; }
+    #sidebar .sidebar-footer button:hover { background: rgba(255,255,255,0.16) !important; color: #fff !important; }
+    #mainWrap { background: transparent; }
+    .stat-card {
+      background: #fff; border: 1px solid rgba(226,232,240,0.9); border-radius: 18px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 10px 24px -14px rgba(15,23,42,0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -12px rgba(15,23,42,0.14); }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50">
+
+  <div id="adminLoginScreen" class="min-h-screen flex items-center justify-center p-4 bg-white">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-7 stagger-item" style="animation-delay: 0.05s;">
+      <div class="flex flex-col items-center text-center mb-6">
+        <img src="./logo.png" alt="Logo Admin WS SEL" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-sm mb-3 bg-white" />
+        <h1 class="text-xl font-extrabold text-slate-900">WS SEL <span class="text-navy-800">ADMIN</span></h1>
+        <p class="text-xs text-slate-500 mt-1">Autentikasi Administrator</p>
+      </div>
+      <div id="adminLoginError" class="hidden mb-4 p-3 rounded-xl text-xs font-medium bg-red-50 text-red-700 border border-red-200">Password salah.</div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password Admin</label>
+          <div class="flex items-center gap-0 border border-slate-300 rounded-xl overflow-hidden focus-within:border-navy-800">
+            <span class="px-3 py-2.5 text-sm font-bold text-slate-500 bg-slate-50 border-r border-slate-300 select-none">lkw</span>
+            <input type="password" id="adminPasswordInput" required placeholder="Ketik angka saja..." inputmode="numeric" pattern="[0-9]*" class="flex-1 px-3 py-2.5 text-sm bg-white focus:outline-none border-0" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 bg-navy-800 hover:bg-navy-900 text-white font-bold text-sm rounded-xl transition shadow-sm">Masuk Panel Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="adminDashboard" class="hidden min-h-screen">
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+
+    <aside id="sidebar" class="w-60 shrink-0 flex flex-col fixed top-0 bottom-0 left-0 z-40">
+      <div class="p-4 border-b border-white/10 flex items-center gap-2.5">
+        <img src="./logo.png" alt="Logo" class="w-9 h-9 rounded-xl object-cover border border-white/20 bg-white shrink-0" />
+        <div class="min-w-0 sidebar-brand-text">
+          <p class="font-extrabold text-sm text-white leading-tight">WS SEL <span class="text-blue-200">ADMIN</span></p>
+          <p class="text-[10px] text-blue-100/70 truncate">Control Panel</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto p-2.5 space-y-0.5" id="sidebarNav">
+        <button data-page="dashboard" onclick="goPage('dashboard')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span class="flex-1 text-left nav-label">Dashboard</span>
+        </button>
+        <button data-page="orders" onclick="goPage('orders')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+          <span class="flex-1 text-left nav-label">Setoran & OTP</span>
+          <span id="badge-orders" class="hidden nav-badge min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button data-page="withdrawals" onclick="goPage('withdrawals')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="flex-1 text-left nav-label">Withdraw</span>
+          <span id="badge-withdrawals" class="hidden nav-badge min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button data-page="countries" onclick="goPage('countries')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="flex-1 text-left nav-label">Negara & Harga</span>
+        </button>
+        <button data-page="users" onclick="goPage('users')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span class="flex-1 text-left nav-label">User</span>
+        </button>
+        <a href="./chat.html" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative nav-inactive">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+          <span class="flex-1 text-left nav-label">Live Chat</span>
+          <span id="badge-chat-sidebar" class="hidden nav-badge min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </a>
+        <button data-page="appeals" onclick="goPage('appeals')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+          <span class="flex-1 text-left nav-label">Banding Akun</span>
+          <span id="badge-appeals" class="hidden nav-badge min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button data-page="tools" onclick="goPage('tools')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+          <span class="flex-1 text-left nav-label">Tools</span>
+        </button>
+        <button data-page="settings" onclick="goPage('settings')" class="admin-nav nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition relative">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="flex-1 text-left nav-label">Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="p-2.5 border-t border-slate-100 space-y-1.5 sidebar-footer">
+        <button onclick="clearSafeCache()" class="w-full px-3 py-2 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-navy-50 text-slate-700 hover:text-navy-800 border border-slate-200 transition flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          <span class="sidebar-footer-text">Clear Cache</span>
+        </button>
+        <button onclick="logoutAdmin()" class="w-full px-3 py-2 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 transition flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          <span class="sidebar-footer-text">Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <div id="mainWrap" class="ml-60 min-w-0">
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-slate-100 hover:bg-navy-50 text-slate-700 hover:text-navy-800 transition" title="Toggle sidebar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="font-extrabold text-base text-slate-900">Dashboard</h1>
+            <p id="pageSubtitle" class="text-[11px] text-slate-500">Ringkasan & kontrol toko WS SEL</p>
+          </div>
+        </div>
+        <button onclick="toggleStoreStatus()" id="storeToggleBtn" class="px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 bg-emerald-50 text-emerald-700 border-emerald-200">
+          <span id="storeToggleDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="storeToggleText">TOKO: BUKA</span>
+        </button>
+      </header>
+
+      <main class="p-5 space-y-5">
+        <section id="page-dashboard" class="admin-page space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Total Saldo Dibayar</span><p id="statTotalPaid" class="text-lg font-extrabold text-emerald-700 mt-1">Rp 0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Saldo Pending (WD)</span><p id="statPendingWdAmount" class="text-lg font-extrabold text-amber-700 mt-1">Rp 0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Total Saldo User</span><p id="statAllUsersBalance" class="text-lg font-extrabold text-navy-800 mt-1">Rp 0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Total User</span><p id="statTotalUsers" class="text-lg font-extrabold text-slate-900 mt-1">0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Setoran Menunggu</span><p id="statPendingOrders" class="text-lg font-extrabold text-slate-900 mt-1">0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Nomor ACC</span><p id="statApprovedOrders" class="text-lg font-extrabold text-slate-900 mt-1">0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Banding Pending</span><p id="statPendingAppeals" class="text-lg font-extrabold text-red-700 mt-1">0</p></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><span class="text-[11px] text-slate-500 font-medium">Kuota Batch</span><p id="statQuotaBatch" class="text-lg font-extrabold text-navy-800 mt-1">0 / ∞</p></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div><h3 class="font-bold text-sm text-slate-900">Bulk Setoran (Isi Otomatis)</h3><p class="text-xs text-slate-500 mt-0.5">Isi jumlah setoran massal yang langsung menambah hitungan <code>collectedInBatch</code>.</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Target Kuota Open (0 = ∞)</label><input type="number" id="bulkQuotaTarget" min="0" step="1" placeholder="120" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Bulk Setoran</label><input type="number" id="bulkFillAmount" min="0" step="1" placeholder="50" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+              <div class="flex items-end"><button onclick="applyBulkSetoran()" class="w-full px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Terapkan Bulk Setoran</button></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-wrap gap-4">
+              <div><span class="text-slate-500">Kuota Target:</span> <strong id="bulkCurrentTarget" class="text-navy-800">0</strong></div>
+              <div><span class="text-slate-500">Terkumpul:</span> <strong id="bulkCurrentCollected" class="text-navy-800">0</strong></div>
+              <div><span class="text-slate-500">Sisa:</span> <strong id="bulkCurrentRemaining" class="text-emerald-700">∞</strong></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="resetQuotaBatch()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition">Reset Hitungan Batch</button>
+              <button onclick="openStoreWithQuota()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition">Open dengan Target</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900">🏆 Top 10 Saldo</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Username · Saldo · Total jual</p>
+                </div>
+                <button onclick="sendTopToChannel('balance')" class="px-3 py-1.5 bg-navy-800 hover:bg-navy-900 text-white text-[11px] font-bold rounded-lg transition">Kirim Channel</button>
+              </div>
+              <div id="topBalanceList" class="space-y-1.5 text-xs"><p class="text-slate-400 text-center py-4">Memuat...</p></div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900">🔥 Top 10 Jual</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Username · Total jual · Saldo</p>
+                </div>
+                <button onclick="sendTopToChannel('sold')" class="px-3 py-1.5 bg-navy-800 hover:bg-navy-900 text-white text-[11px] font-bold rounded-lg transition">Kirim Channel</button>
+              </div>
+              <div id="topSoldList" class="space-y-1.5 text-xs"><p class="text-slate-400 text-center py-4">Memuat...</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-orders" class="admin-page hidden space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3">
+            <input type="text" id="searchOrders" oninput="renderOrders()" placeholder="Cari nomor / username / negara..." class="flex-1 min-w-[200px] px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+            <select id="filterOrders" onchange="renderOrders()" class="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800">
+              <option value="all">Semua Status</option>
+              <option value="waiting_admin">Menunggu Get OTP</option>
+              <option value="waiting_otp">Menunggu OTP User</option>
+              <option value="otp_submitted">OTP Masuk</option>
+              <option value="approved">ACC</option>
+              <option value="rejected">Reject</option>
+              <option value="cancelled">Dibatalkan</option>
+            </select>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div id="adminOrdersList" class="space-y-3"><p class="text-xs text-slate-400 text-center py-8">Memuat data setoran...</p></div>
+          </div>
+        </section>
+
+        <section id="page-withdrawals" class="admin-page hidden space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3">
+            <input type="text" id="searchWd" oninput="renderWithdrawals()" placeholder="Cari username / metode / rekening..." class="flex-1 min-w-[200px] px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+            <select id="filterWd" onchange="renderWithdrawals()" class="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800">
+              <option value="all">Semua Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div id="adminWdList" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <section id="page-countries" class="admin-page hidden space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h2 class="font-bold text-base text-slate-900 mb-1">Harga Semua Negara Lain (Default)</h2>
+            <p class="text-xs text-slate-500 mb-3">Digunakan otomatis jika kode negara tidak ada di daftar khusus.</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <input type="number" id="defaultCountryPriceInput" min="100" step="1" placeholder="Harga IDR (cth: 1300)" class="w-full sm:w-60 px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              <button onclick="saveDefaultCountryPrice()" class="px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan</button>
+            </div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h2 class="font-bold text-base text-slate-900 mb-1">Tambah Negara & Harga (IDR)</h2>
+            <form onsubmit="saveCountryRate(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mt-3">
+              <input type="text" id="countryFlagInput" placeholder="Bendera (cth: 🇮🇩)" class="px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              <input type="text" id="countryNameInput" required placeholder="Nama Negara" class="px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              <input type="text" id="countryDialInput" required placeholder="Kode (cth: +62)" class="px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              <input type="number" id="countryPriceInput" required min="100" step="1" placeholder="Harga IDR" class="px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              <button type="submit" class="py-2.5 px-4 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan Negara</button>
+            </form>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <input type="text" id="searchCountries" oninput="renderCountries()" placeholder="Cari negara / kode..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800 mb-3" />
+            <div id="adminCountriesList" class="divide-y divide-slate-100 text-sm"></div>
+          </div>
+        </section>
+
+        <section id="page-users" class="admin-page hidden space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3">
+            <input type="text" id="searchUsers" oninput="renderUsersTable()" placeholder="Cari username / ponsel..." class="flex-1 min-w-[200px] px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+            <select id="filterUsers" onchange="renderUsersTable()" class="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800">
+              <option value="all">Semua</option>
+              <option value="active">Aktif</option>
+              <option value="banned">Banned</option>
+            </select>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div id="adminUsersList" class="overflow-x-auto"></div>
+          </div>
+        </section>
+
+        <section id="page-appeals" class="admin-page hidden space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <input type="text" id="searchAppeals" oninput="renderAppeals()" placeholder="Cari username / alasan..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div id="adminAppealsList" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <section id="page-tools" class="admin-page hidden space-y-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                <svg class="w-4 h-4 text-navy-800" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.022c.24-.213-.054-.334-.373-.12l-6.87 4.326-2.96-.924c-.64-.203-.658-.64.135-.954l11.566-4.458c.538-.196 1.006.128.832.937z"/></svg>
+                Setting Channel Telegram
+              </h3>
+              <p class="text-xs text-slate-500 mt-1">Channel ini menerima notif <strong>toko buka/tutup, broadcast, bulk withdraw, bulk setoran</strong>. Bot admin (<code>9165381723</code>) harus di-add sebagai <strong>admin channel</strong>.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Channel ID (cth: -1001234567890)</label><input type="text" id="tgChannelIdInput" placeholder="-1001234567890" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800 font-mono" /></div>
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">URL Channel (untuk floating button)</label><input type="text" id="tgChannelUrlInput" placeholder="https://t.me/wssel_official" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="saveChannelSetting()" class="px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan Setting Channel</button>
+              <button onclick="testChannelNotif()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition">Test Kirim ke Channel</button>
+              <span id="tgChannelStatus" class="text-[11px] text-slate-500"></span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+              <p class="font-bold text-slate-700 mb-1">Cara Dapat Channel ID:</p>
+              <p class="text-slate-600">1. Buat channel Telegram → add bot <strong>yang token-nya <code>9165381723</code></strong> sebagai admin.</p>
+              <p class="text-slate-600">2. Kirim 1 pesan di channel → forward ke <code>@userinfobot</code> → lihat ID <code>-100...</code>.</p>
+              <p class="text-slate-600">3. Tempel di sini → Simpan → Test Kirim.</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">⚙️ Jeda Bulk Notif</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Atur jeda (detik) antar notif bulk. Minimal 1 detik. Disarankan ≥5 detik agar channel tidak mudah kena pembatasan Telegram.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Jeda Bulk WD (detik)</label>
+                <input type="number" id="bulkWdIntervalInput" min="1" max="120" step="1" value="5" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Jeda Bulk Success (detik)</label>
+                <input type="number" id="bulkSuccessIntervalInput" min="1" max="120" step="1" value="8" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              </div>
+              <div class="flex items-end">
+                <button onclick="saveBulkIntervals()" class="w-full px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan Jeda</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">Bulk Withdraw (Multi Nominal)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Isi jumlah per nominal. Total dihitung otomatis. Jeda notif mengikuti setting di atas. Nominal diacak dari antrian. Metode: nominal kecil (≤45) lebih banyak e-wallet/Seabank, di atas 200 lebih banyak bank.</p>
+            </div>
+            <div id="bulkWdNominalGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-wrap gap-4 items-center">
+              <div><span class="text-slate-500">Total Bulk WD:</span> <strong id="bulkWdCurrent" class="text-navy-800">0</strong></div>
+              <div><span class="text-slate-500">Sisa Antrian:</span> <strong id="bulkWdQueueLeft" class="text-navy-800">0</strong></div>
+              <div><span class="text-slate-500">Notif Berjalan:</span> <strong id="bulkWdRunning" class="text-emerald-700">Tidak</strong></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="applyBulkWithdraw()" class="px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Terapkan & Mulai Bulk WD</button>
+              <button onclick="resetBulkWithdraw()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition">Reset</button>
+              <button onclick="stopBulkWithdrawNotif()" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs rounded-xl transition">Stop Notif</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div><h3 class="font-bold text-sm text-slate-900">Bulk Success Notif (Otomatis)</h3><p class="text-xs text-slate-500 mt-0.5">Notif <b>Jual Berhasil (ACC)</b> ke channel. Jeda mengikuti setting di atas. Username diambil acak dari 15 nama natural (bukan user123). Format pesan divariasikan agar lebih aman dari pelanggaran.</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Notif Bulk Success</label><input type="number" id="bulkNotifAmount" min="0" step="1" placeholder="30" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+              <div class="flex items-end"><button onclick="startBulkSetoranNotif()" class="w-full px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Mulai Bulk Notif</button></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-wrap gap-4">
+              <div><span class="text-slate-500">Sisa Notif:</span> <strong id="bulkNotifRemaining" class="text-navy-800">0</strong></div>
+              <div><span class="text-slate-500">Status:</span> <strong id="bulkNotifStatus" class="text-emerald-700">Tidak</strong></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="stopBulkSetoranNotif()" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs rounded-xl transition">Stop Notif Bulk Success</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">📢 Broadcast Popup User</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Tulis catatan multi-baris (Enter = baris baru). Popup di user + notif channel. Durasi popup bisa diatur.</p>
+            </div>
+            <textarea id="broadcastInput" rows="6" placeholder="Tulis pengumuman...&#10;Baris 2&#10;Baris 3" class="w-full px-3.5 py-3 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800 resize-y min-h-[120px] leading-relaxed"></textarea>
+            <div class="flex flex-wrap items-end gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi Popup (detik)</label>
+                <input type="number" id="broadcastDurationInput" min="3" max="120" step="1" value="10" class="w-28 px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              </div>
+              <button onclick="sendBroadcastPopup()" class="px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Kirim Broadcast</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">🏆 Kirim Top Penjualan (Bulk Fake)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Buat daftar top penjualan palsu ke channel. Username digenerate otomatis acak. Bukan data real dari database.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Ranking</label>
+                <input type="number" id="fakeTopCountInput" min="1" max="50" step="1" value="10" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Min Total Jual</label>
+                <input type="number" id="fakeTopMinSold" min="1" step="1" value="5" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Max Total Jual</label>
+                <input type="number" id="fakeTopMaxSold" min="1" step="1" value="120" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              </div>
+            </div>
+            <button onclick="sendFakeTopSoldToChannel()" class="px-4 py-2.5 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Kirim Top Penjualan ke Channel</button>
+          </div>
+        </section>
+
+        <section id="page-settings" class="admin-page hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+              <div><h3 class="font-bold text-sm text-slate-900">Pengaturan Withdraw</h3><p class="text-xs text-slate-500">Atur minimal withdraw dan buka/tutup withdraw.</p></div>
+              <div class="space-y-2.5">
+                <div><label class="block text-xs font-semibold text-slate-700 mb-1">Minimal Withdraw (IDR)</label><input type="number" id="minWithdrawInput" min="1000" step="500" placeholder="10000" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+                <div class="flex items-center gap-2.5">
+                  <button onclick="saveMinWithdraw()" class="px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan Minimal</button>
+                  <button onclick="toggleWithdrawOpen()" id="wdToggleBtn" class="px-4 py-2 rounded-xl text-xs font-bold border transition bg-emerald-50 text-emerald-700 border-emerald-200"><span id="wdToggleText">WITHDRAW: BUKA</span></button>
+                </div>
+                <div id="wdClosedReasonBox" class="hidden">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Withdraw Ditutup</label>
+                  <input type="text" id="wdClosedReasonInput" placeholder="Contoh: Sedang maintenance / Saldo habis" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+                  <button onclick="saveWithdrawClosedReason()" class="mt-2 px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan Alasan</button>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+              <div><h3 class="font-bold text-sm text-slate-900">Pengaturan Referral</h3><p class="text-xs text-slate-500">Atur bonus referral untuk pendaftaran dan penjualan.</p></div>
+              <div class="space-y-2.5">
+                <div><label class="block text-xs font-semibold text-slate-700 mb-1">Bonus Daftar (IDR)</label><input type="number" id="refBonusSignupInput" min="0" step="50" placeholder="100" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+                <div><label class="block text-xs font-semibold text-slate-700 mb-1">Bonus Jual (IDR)</label><input type="number" id="refBonusSellInput" min="0" step="50" placeholder="500" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" /></div>
+                <button onclick="saveReferralBonuses()" class="px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs rounded-xl transition">Simpan Bonus Referral</button>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <div><h3 class="font-bold text-sm text-slate-900">Kontrol Toko & Kuota</h3><p class="text-xs text-slate-500">Buka/tutup toko dan atur target kuota tampungan.</p></div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <input type="number" id="quotaTargetInput" min="0" step="1" placeholder="Contoh: 25" class="w-36 px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800" />
+              <button onclick="openStoreWithQuota()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition">Open & Set Kuota</button>
+              <button onclick="resetQuotaBatch()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition">Reset Hitungan</button>
+              <span id="adminQuotaBadge" class="px-2.5 py-1 rounded-lg bg-navy-50 text-navy-800 text-xs font-bold">0 / 0</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="rejectModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 shadow-lg space-y-4">
+      <div><h3 id="rejectModalTitle" class="font-extrabold text-base text-slate-900">Alasan Reject</h3><p id="rejectModalSubtitle" class="text-xs text-slate-500 mt-0.5">Wajib diisi agar user mengetahui alasan penolakan.</p></div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Alasan Cepat</label>
+        <select id="rejectQuickSelect" onchange="applyQuickRejectReason()" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800 mb-2"><option value="">-- Pilih alasan cepat --</option></select>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Atau Tulis Manual</label>
+        <textarea id="rejectReasonInput" rows="3" required placeholder="Contoh: OTP tidak valid / Nomor sudah terpakai" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeRejectModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
+        <button onclick="submitRejectReason()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Simpan & Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editCountryModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 shadow-lg space-y-3">
+      <h3 class="font-extrabold text-base text-slate-900">Edit Data Negara</h3>
+      <input type="hidden" id="editCountryId" />
+      <div><label class="block text-xs font-semibold text-slate-700 mb-1">Bendera</label><input type="text" id="editCountryFlag" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+      <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nama Negara</label><input type="text" id="editCountryName" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+      <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kode Negara</label><input type="text" id="editCountryDial" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+      <div><label class="block text-xs font-semibold text-slate-700 mb-1">Harga (IDR)</label><input type="number" id="editCountryPrice" min="100" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeEditCountryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
+        <button onclick="saveEditedCountry()" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy-800 hover:bg-navy-900 text-white">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 shadow-lg space-y-3 max-h-[90vh] overflow-y-auto">
+      <h3 class="font-extrabold text-base text-slate-900">Edit Akun User</h3>
+      <input type="hidden" id="editUserUsername" />
+      <div><label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru (Kosongkan jika tidak diganti)</label><input type="text" id="editUserNewPassword" placeholder="Masukkan password baru" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+      <div><label class="block text-xs font-semibold text-slate-700 mb-1">Saldo User (IDR)</label><input type="number" id="editUserBalance" min="0" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+      <div class="pt-1 border-t border-slate-100">
+        <p class="text-xs font-bold text-slate-800 mb-2">Metode Pembayaran</p>
+        <div class="space-y-2">
+          <select id="editUserPayMethod" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl">
+            <option value="">— Belum diset —</option>
+            <option value="DANA">DANA</option>
+            <option value="GOPAY">GOPAY</option>
+            <option value="SHOPEEPAY">SHOPEEPAY</option>
+            <option value="BCA">BCA</option>
+            <option value="MANDIRI">MANDIRI</option>
+            <option value="SEABANK">SEABANK</option>
+          </select>
+          <input type="text" id="editUserPayNumber" placeholder="Nomor rekening / e-wallet" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+          <input type="text" id="editUserPayName" placeholder="Nama pemilik" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+          <label class="flex items-center gap-2 text-xs text-slate-700 font-semibold">
+            <input type="checkbox" id="editUserPayLocked" class="rounded border-slate-300" />
+            Kunci metode pembayaran
+          </label>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Telegram ID</label>
+        <input type="text" id="editUserTelegramId" placeholder="123456789" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeEditUserModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
+        <button onclick="saveEditedUser()" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy-800 hover:bg-navy-900 text-white">Simpan User</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="banUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 shadow-lg space-y-4">
+      <div><h3 class="font-extrabold text-base text-slate-900">Ban User</h3><p id="banUserSubtitle" class="text-xs text-slate-500 mt-0.5">Pilih alasan ban atau tulis manual.</p></div>
+      <input type="hidden" id="banUsernameHidden" />
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Alasan Cepat</label>
+        <select id="banQuickSelect" onchange="applyQuickBanReason()" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800 mb-2">
+          <option value="">-- Pilih alasan cepat --</option>
+          <option value="Pelanggaran ketentuan layanan">Pelanggaran ketentuan layanan</option>
+          <option value="Penipuan / Fraud">Penipuan / Fraud</option>
+          <option value="Spam / Flooding chat">Spam / Flooding chat</option>
+          <option value="Nomor tidak valid / OTP gagal berulang">Nomor tidak valid / OTP gagal berulang</option>
+          <option value="Penyalahgunaan referral">Penyalahgunaan referral</option>
+          <option value="Penggunaan kata kasar">Penggunaan kata kasar</option>
+          <option value="Dugaan akun ganda / multi-account">Dugaan akun ganda / multi-account</option>
+        </select>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Atau Tulis Manual</label>
+        <textarea id="banReasonInput" rows="3" required placeholder="Tulis alasan ban..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-navy-800"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBanModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
+        <button onclick="submitBanUser()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Ban User</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, push, update, remove, onValue, query, limitToLast, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPDHQaKg9zGmNHJc44QyDeIGzanO4qVI8",
+      authDomain: "wssell-c358c.firebaseapp.com",
+      databaseURL: "https://wssell-c358c-default-rtdb.firebaseio.com",
+      projectId: "wssell-c358c",
+      storageBucket: "wssell-c358c.firebasestorage.app",
+      messagingSenderId: "539930880769",
+      appId: "1:539930880769:web:d8b1fe173e4e8c51494900",
+      measurementId: "G-J488QN4MJZ"
+    };
+
+    const TG_BOT_TOKEN = "9165381723:AAG8ho8kN0zvEBVOup631URjfKD2Vj0u9oM";
+    const TG_ADMIN_IDS = ["1306945416", "9067594065"];
+    const REF_SELL_BONUS_DEFAULT = 500;
+    const OTP_TIMEOUT_MS = 60000;
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let usersCache = {};
+    let ordersCache = {};
+    let countriesCache = {};
+    let withdrawalsCache = {};
+    let chatsCache = {};
+    let appealsCache = {};
+    let settingsCache = {};
+    let storeOpenState = true;
+    let quotaTargetState = 0;
+    let collectedInBatchState = 0;
+    let withdrawOpenState = true;
+    let withdrawClosedReasonState = "";
+    let minWithdrawState = 10000;
+    let refBonusSignupState = 100;
+    let refBonusSellState = 500;
+    let tgChannelId = "";
+    let tgChannelUrl = "";
+    let bulkWithdrawCount = 0;
+    let bulkWithdrawRunning = false;
+    let bulkWithdrawInterval = null;
+    let bulkSetoranRemaining = 0;
+    let bulkSetoranRunning = false;
+    let bulkSetoranInterval = null;
+    let rejectContext = null;
+    let currentPage = "dashboard";
+    let lastSeenChatCounts = JSON.parse(localStorage.getItem("wssel_admin_chat_seen") || "{}");
+    let sidebarCollapsed = localStorage.getItem("wssel_admin_sidebar") === "1";
+    let previousStoreOpen = null;
+    let previousWithdrawOpen = null;
+    let pendingQuotaMsg = null;
+    let recentBulkUsers = [];
+    let bulkWdQueue = [];
+    let skipWdCloseChannelNotif = false;
+    let bulkWdIntervalSec = 5;
+    let bulkSuccessIntervalSec = 8;
+    const BULK_WD_PRESETS = [20, 35, 45, 55, 85, 95, 110, 150, 210, 410, 510];
+    const WD_METHODS_EWALLET = ["DANA", "GOPAY", "SHOPEEPAY", "SEABANK"];
+    const WD_METHODS_BANK = ["BCA", "MANDIRI", "SEABANK", "BCA", "MANDIRI"];
+    const WD_METHODS_MIX = ["DANA", "GOPAY", "SHOPEEPAY", "SEABANK", "BCA", "MANDIRI"];
+
+    const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
+    function maskPhone(phone) {
+      const p = String(phone || "").trim();
+      if (!p) return "-";
+      const digits = p.replace(/\D/g, "");
+      const prefix = p.startsWith("+") ? "+" : "";
+      if (digits.length <= 6) return prefix + digits.slice(0, 2) + "****";
+      const showStart = Math.min(5, Math.floor(digits.length / 2));
+      const showEnd = 3;
+      return prefix + digits.slice(0, showStart) + "****" + digits.slice(-showEnd);
+    }
+    function maskUsername(name) {
+      const s = String(name || "").replace(/^@/, "").trim();
+      if (!s) return "****";
+      if (s.length <= 3) return s[0] + "***";
+      if (s.length <= 6) return s.slice(0, 2) + "***";
+      return s.slice(0, 3) + "***" + s.slice(-2);
+    }
+    // Pool ~15 username natural (tanpa awalan "user"), diacak tiap notif bulk
+    const BULK_USERNAME_POOL = [
+      "rizkypratama",
+      "andi_wijaya",
+      "siti.amelia",
+      "budi.santoso",
+      "dewi_lestari",
+      "fajar.nugraha",
+      "maya.kusuma",
+      "reza_maulana",
+      "nina.salsabila",
+      "dimas_prakoso",
+      "ayu.rahmawati",
+      "hendra.gunawan",
+      "lina_marlina",
+      "agus.setiawan",
+      "putri.anggraini"
+    ];
+    function generateRandomUsername() {
+      // Ambil dari pool, hindari pengulangan beruntun
+      let name = BULK_USERNAME_POOL[Math.floor(Math.random() * BULK_USERNAME_POOL.length)];
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const candidate = BULK_USERNAME_POOL[Math.floor(Math.random() * BULK_USERNAME_POOL.length)];
+        if (!recentBulkUsers.includes(candidate)) {
+          name = candidate;
+          break;
+        }
+      }
+      recentBulkUsers.push(name);
+      if (recentBulkUsers.length > 8) recentBulkUsers.shift();
+      return name;
+    }
+
+    const PAGE_META = {
+      dashboard: { title: "Dashboard", subtitle: "Ringkasan & kontrol toko WS SEL" },
+      orders: { title: "Setoran & OTP", subtitle: "Kelola antrean setoran nomor dan verifikasi OTP" },
+      withdrawals: { title: "Withdraw", subtitle: "Kelola permintaan penarikan dana user" },
+      countries: { title: "Negara & Harga", subtitle: "Atur daftar harga per negara & default" },
+      users: { title: "User", subtitle: "Daftar pengguna terdaftar" },
+      appeals: { title: "Banding Akun", subtitle: "Tinjau permohonan banding user yang dibanned" },
+      tools: { title: "Tools", subtitle: "Bulk withdraw, bulk setoran, setting channel Telegram" },
+      settings: { title: "Pengaturan", subtitle: "Withdraw, referral, toko & kuota" }
+    };
+
+    async function sendTelegramNotify(text) {
+      await Promise.all(
+        TG_ADMIN_IDS.map(chatId =>
+          fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" })
+          }).catch(() => null)
+        )
+      );
+    }
+
+    async function sendUserTelegram(username, text) {
+      try {
+        const snap = await get(ref(db, `users/${username}`));
+        if (!snap.exists()) return;
+        const tgId = String(snap.val().telegramId || "").trim();
+        if (!tgId) return;
+        await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: tgId, text, parse_mode: "HTML", disable_web_page_preview: true })
+        });
+      } catch (_) {}
+    }
+
+    async function sendChannelNotify(text) {
+      if (!tgChannelId) return;
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: tgChannelId,
+            text,
+            parse_mode: "HTML",
+            disable_web_page_preview: true
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        // Hormati rate limit Telegram biar channel tidak kena pelanggaran
+        if (data && data.error_code === 429) {
+          const retry = Number(data.parameters?.retry_after || 5);
+          await new Promise(r => setTimeout(r, (retry + 1) * 1000));
+          await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: tgChannelId,
+              text,
+              parse_mode: "HTML",
+              disable_web_page_preview: true
+            })
+          }).catch(() => null);
+        }
+      } catch (_) {}
+    }
+
+    window.saveChannelSetting = async () => {
+      const id = document.getElementById("tgChannelIdInput").value.trim();
+      const url = document.getElementById("tgChannelUrlInput").value.trim();
+      if (!id) return alert("Channel ID wajib diisi.");
+      if (!url) return alert("URL Channel wajib diisi.");
+      await update(ref(db, "settings"), { telegramChannelId: id, telegramChannelUrl: url });
+      tgChannelId = id;
+      tgChannelUrl = url;
+      alert("Setting channel disimpan!");
+    };
+
+    window.testChannelNotif = async () => {
+      const id = document.getElementById("tgChannelIdInput").value.trim();
+      if (!id) return alert("Isi Channel ID dulu.");
+      const status = document.getElementById("tgChannelStatus");
+      status.textContent = "Mengirim...";
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: id, text: "✅ <b>Test Notif Channel</b>\n\nBot admin berhasil terhubung ke channel ini!", parse_mode: "HTML" })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          status.textContent = "✅ Berhasil kirim ke channel";
+          status.className = "text-[11px] text-emerald-600 font-bold";
+        } else {
+          status.textContent = "❌ Gagal: " + (data.description || "unknown");
+          status.className = "text-[11px] text-red-600 font-bold";
+        }
+      } catch (err) {
+        status.textContent = "❌ Gagal konek";
+        status.className = "text-[11px] text-red-600 font-bold";
+      }
+    };
+
+    function pickWdMethod(nominalK) {
+      if (nominalK <= 45) {
+        return WD_METHODS_EWALLET[Math.floor(Math.random() * WD_METHODS_EWALLET.length)];
+      }
+      if (nominalK >= 200) {
+        return WD_METHODS_BANK[Math.floor(Math.random() * WD_METHODS_BANK.length)];
+      }
+      return WD_METHODS_MIX[Math.floor(Math.random() * WD_METHODS_MIX.length)];
+    }
+
+    function renderBulkWdNominalGrid() {
+      const container = document.getElementById("bulkWdNominalGrid");
+      if (!container) return;
+      container.innerHTML = BULK_WD_PRESETS.map(val => `
+        <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-navy-800">${val}</span>
+            <span class="text-[10px] text-slate-400">${fmtRp(val * 1000)}</span>
+          </div>
+          <label class="block text-[10px] font-semibold text-slate-500">Jumlah WD</label>
+          <input type="number" min="0" step="1" value="0" data-nominal="${val}" class="bulk-wd-count w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-navy-800" oninput="recalcBulkWdTotal()" />
+        </div>
+      `).join("");
+      recalcBulkWdTotal();
+    }
+
+    window.recalcBulkWdTotal = () => {
+      let total = 0;
+      document.querySelectorAll(".bulk-wd-count").forEach(inp => {
+        total += Math.max(0, Number(inp.value || 0));
+      });
+      const el = document.getElementById("bulkWdCurrent");
+      if (el) el.textContent = total;
+    };
+
+    function buildBulkWdQueueFromInputs() {
+      const queue = [];
+      document.querySelectorAll(".bulk-wd-count").forEach(inp => {
+        const nominalK = Number(inp.dataset.nominal);
+        const count = Math.max(0, Number(inp.value || 0));
+        for (let i = 0; i < count; i++) queue.push(nominalK);
+      });
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+      return queue;
+    }
+
+    window.applyBulkWithdraw = async () => {
+      const queue = buildBulkWdQueueFromInputs();
+      if (!queue.length) return alert("Isi minimal 1 jumlah withdraw di nominal manapun.");
+      bulkWdQueue = queue;
+      bulkWithdrawCount = queue.length;
+      await update(ref(db, "settings"), { totalWithdrawBulk: queue.length, bulkWithdrawQueue: queue });
+      updateBulkWdUI();
+      if (!bulkWithdrawRunning) startBulkWithdrawNotif();
+      alert(`Bulk WD diterapkan: ${queue.length} notif (acak nominal). Jeda: ${bulkWdIntervalSec}s.`);
+    };
+
+    window.resetBulkWithdraw = async () => {
+      if (!confirm("Reset hitungan bulk withdraw?")) return;
+      if (bulkWithdrawInterval) { clearTimeout(bulkWithdrawInterval); clearInterval(bulkWithdrawInterval); bulkWithdrawInterval = null; }
+      bulkWithdrawRunning = false;
+      bulkWithdrawCount = 0;
+      bulkWdQueue = [];
+      document.querySelectorAll(".bulk-wd-count").forEach(inp => { inp.value = 0; });
+      await update(ref(db, "settings"), { totalWithdrawBulk: 0, bulkWithdrawQueue: [] });
+      updateBulkWdUI();
+    };
+
+    window.stopBulkWithdrawNotif = () => {
+      if (bulkWithdrawInterval) { clearTimeout(bulkWithdrawInterval); clearInterval(bulkWithdrawInterval); bulkWithdrawInterval = null; }
+      bulkWithdrawRunning = false;
+      updateBulkWdUI();
+      alert("Notif bulk withdraw dihentikan.");
+    };
+
+    function startBulkWithdrawNotif() {
+      if (bulkWithdrawRunning) return;
+      if (!bulkWdQueue.length && bulkWithdrawCount <= 0) return;
+      bulkWithdrawRunning = true;
+      updateBulkWdUI();
+      // Sequential: tunggu kirim selesai, baru jeda — hindari delay/penumpukan
+      const runNext = async () => {
+        if (!bulkWithdrawRunning) return;
+        if (!bulkWdQueue.length) {
+          bulkWithdrawInterval = null;
+          bulkWithdrawRunning = false;
+          bulkWithdrawCount = 0;
+          await update(ref(db, "settings"), { totalWithdrawBulk: 0, bulkWithdrawQueue: [] });
+          updateBulkWdUI();
+          return;
+        }
+        const nominalK = bulkWdQueue.shift();
+        const nominal = nominalK * 1000;
+        const method = pickWdMethod(nominalK);
+        const uname = maskUsername(generateRandomUsername());
+        try {
+          // Format tetap sama, username disensor
+          await sendChannelNotify(
+            `💸 <b>Withdraw Berhasil</b>\n` +
+            `━━━━━━━━━━━━━━\n` +
+            `👤 User    : @${uname}\n` +
+            `💳 Metode  : ${method}\n` +
+            `💰 Nominal : ${fmtRp(nominal)}\n` +
+            `📌 Status  : <b>Disetujui</b>`
+          );
+        } catch (_) {}
+        bulkWithdrawCount = bulkWdQueue.length;
+        try {
+          await update(ref(db, "settings"), { totalWithdrawBulk: bulkWdQueue.length, bulkWithdrawQueue: bulkWdQueue });
+        } catch (_) {}
+        updateBulkWdUI();
+        if (bulkWithdrawRunning && bulkWdQueue.length > 0) {
+          // Jitter ±20% agar pola waktu tidak terlalu robotik
+          const base = Math.max(1, Number(bulkWdIntervalSec) || 1) * 1000;
+          const jitter = base * (0.8 + Math.random() * 0.4);
+          bulkWithdrawInterval = setTimeout(runNext, Math.round(jitter));
+        } else {
+          bulkWithdrawInterval = null;
+          bulkWithdrawRunning = false;
+          bulkWithdrawCount = 0;
+          updateBulkWdUI();
+        }
+      };
+      runNext();
+    }
+
+    window.saveBulkIntervals = async () => {
+      const wdSec = Math.max(1, Math.min(120, Number(document.getElementById("bulkWdIntervalInput")?.value || 5)));
+      const successSec = Math.max(1, Math.min(120, Number(document.getElementById("bulkSuccessIntervalInput")?.value || 8)));
+      bulkWdIntervalSec = wdSec;
+      bulkSuccessIntervalSec = successSec;
+      await update(ref(db, "settings"), { bulkWdIntervalSec: wdSec, bulkSuccessIntervalSec: successSec });
+      alert(`Jeda disimpan!\nBulk WD: ${wdSec}s\nBulk Success: ${successSec}s\n(Langsung aktif di run berikutnya)`);
+    };
+
+    function updateBulkWdUI() {
+      const el = document.getElementById("bulkWdCurrent");
+      const qEl = document.getElementById("bulkWdQueueLeft");
+      const runEl = document.getElementById("bulkWdRunning");
+      if (el && !document.querySelector(".bulk-wd-count:focus")) {
+        /* keep input-derived total unless running */
+      }
+      if (qEl) qEl.textContent = bulkWdQueue.length || bulkWithdrawCount;
+      if (runEl) {
+        runEl.textContent = bulkWithdrawRunning ? "Ya" : "Tidak";
+        runEl.className = bulkWithdrawRunning ? "text-emerald-700" : "text-slate-500";
+      }
+    }
+
+    function generateAutoPhone() {
+      const countries = Object.values(countriesCache || {});
+      let dial = "+62";
+      let countryName = "Indonesia";
+      let price = Number(settingsCache.defaultPrice || 5000);
+      if (countries.length) {
+        const c = countries[Math.floor(Math.random() * countries.length)];
+        dial = (c.dial || "+62").trim();
+        countryName = c.name || "Unknown";
+        if (c.price) price = Number(c.price);
+      }
+      if (!dial.startsWith("+")) dial = "+" + dial;
+      const len = 9 + Math.floor(Math.random() * 3);
+      let digits = "";
+      for (let i = 0; i < len; i++) digits += Math.floor(Math.random() * 10);
+      if (dial === "+62" && !digits.startsWith("8")) digits = "8" + digits.slice(1);
+      return { phone: dial + digits, countryName, price };
+    }
+
+    window.startBulkSetoranNotif = async () => {
+      const amount = Math.max(0, Number(document.getElementById("bulkNotifAmount").value || 0));
+      if (amount <= 0) return alert("Jumlah notif harus lebih dari 0.");
+      if (bulkSetoranInterval) { clearTimeout(bulkSetoranInterval); clearInterval(bulkSetoranInterval); bulkSetoranInterval = null; }
+      bulkSetoranRemaining = amount;
+      bulkSetoranRunning = true;
+      updateBulkSetoranUI();
+      // Sequential: kirim → tunggu jeda → kirim lagi (tanpa penumpukan)
+      const runNext = async () => {
+        if (!bulkSetoranRunning || bulkSetoranRemaining <= 0) {
+          bulkSetoranInterval = null;
+          bulkSetoranRunning = false;
+          bulkSetoranRemaining = 0;
+          updateBulkSetoranUI();
+          return;
+        }
+        await sendBulkSetoranNotifOnce();
+        if (bulkSetoranRunning && bulkSetoranRemaining > 0) {
+          const base = Math.max(1, Number(bulkSuccessIntervalSec) || 1) * 1000;
+          const jitter = base * (0.8 + Math.random() * 0.4);
+          bulkSetoranInterval = setTimeout(runNext, Math.round(jitter));
+        } else {
+          bulkSetoranInterval = null;
+          bulkSetoranRunning = false;
+          updateBulkSetoranUI();
+        }
+      };
+      runNext();
+    };
+
+    async function sendBulkSetoranNotifOnce() {
+      if (bulkSetoranRemaining <= 0) return;
+      const randomUser = maskUsername(generateRandomUsername());
+      const { phone, countryName, price } = generateAutoPhone();
+      try {
+        // Format tetap sama seperti ACC manual, username disensor
+        await sendChannelNotify(
+          `✅ <b>Jual Berhasil</b>\n` +
+          `━━━━━━━━━━━━━━\n` +
+          `👤 User   : @${randomUser}\n` +
+          `📱 Nomor  : <code>${maskPhone(phone)}</code>\n` +
+          `🌍 Negara : ${countryName}\n` +
+          `💰 Harga  : ${fmtRp(price)}\n` +
+          `📌 Status : <b>ACC</b>`
+        );
+      } catch (_) {}
+      bulkSetoranRemaining--;
+      updateBulkSetoranUI();
+    }
+
+    function updateBulkSetoranUI() {
+      const el = document.getElementById("bulkNotifRemaining");
+      const st = document.getElementById("bulkNotifStatus");
+      if (el) el.textContent = bulkSetoranRemaining;
+      if (st) {
+        st.textContent = bulkSetoranRunning ? "Berjalan" : "Tidak";
+        st.className = bulkSetoranRunning ? "text-emerald-700" : "text-slate-500";
+      }
+    }
+
+    window.stopBulkSetoranNotif = () => {
+      if (bulkSetoranInterval) { clearTimeout(bulkSetoranInterval); clearInterval(bulkSetoranInterval); bulkSetoranInterval = null; }
+      bulkSetoranRunning = false;
+      updateBulkSetoranUI();
+      alert("Notif bulk setoran dihentikan.");
+    };
+
+    window.toggleSidebar = () => {
+      const isMobile = window.innerWidth <= 768;
+      if (isMobile) document.body.classList.toggle("sidebar-open");
+      else {
+        sidebarCollapsed = !sidebarCollapsed;
+        document.body.classList.toggle("sidebar-collapsed", sidebarCollapsed);
+        localStorage.setItem("wssel_admin_sidebar", sidebarCollapsed ? "1" : "0");
+      }
+    };
+    window.closeMobileSidebar = () => document.body.classList.remove("sidebar-open");
+
+    window.goPage = (page) => {
+      currentPage = page;
+      document.querySelectorAll(".admin-page").forEach(el => el.classList.toggle("hidden", el.id !== `page-${page}`));
+      document.querySelectorAll(".admin-nav").forEach(btn => {
+        const active = btn.dataset.page === page;
+        if (btn.dataset.page) {
+          btn.classList.toggle("nav-active", active);
+          btn.classList.toggle("nav-inactive", !active);
+        }
+      });
+      const meta = PAGE_META[page] || PAGE_META.dashboard;
+      document.getElementById("pageTitle").textContent = meta.title;
+      document.getElementById("pageSubtitle").textContent = meta.subtitle;
+      if (page === "dashboard") renderTopLists();
+      if (page === "orders") renderOrders();
+      if (page === "withdrawals") renderWithdrawals();
+      if (page === "countries") renderCountries();
+      if (page === "users") renderUsersTable();
+      if (page === "appeals") renderAppeals();
+      if (page === "tools") renderToolsPage();
+      if (page === "settings") fillSettingsInputs();
+      location.hash = page;
+      if (window.innerWidth <= 768) closeMobileSidebar();
+    };
+
+    window.handleAdminLogin = (e) => {
+      e.preventDefault();
+      const nums = (document.getElementById("adminPasswordInput").value || "").trim();
+      if (("lkw" + nums) === "lkw2299") {
+        sessionStorage.setItem("wssel_admin_auth", "1");
+        showAdminDashboard();
+      } else {
+        document.getElementById("adminLoginError").classList.remove("hidden");
+      }
+    };
+    window.logoutAdmin = () => {
+      if (bulkWithdrawInterval) { clearTimeout(bulkWithdrawInterval); clearInterval(bulkWithdrawInterval); }
+      if (bulkSetoranInterval) { clearTimeout(bulkSetoranInterval); clearInterval(bulkSetoranInterval); }
+      bulkWithdrawRunning = false;
+      bulkSetoranRunning = false;
+      sessionStorage.removeItem("wssel_admin_auth");
+      location.reload();
+    };
+
+    window.clearSafeCache = async () => {
+      if (!confirm("Bersihkan riwayat selesai (ACC/Reject/Dibatalkan)? Database user & daftar harga tetap aman.")) return;
+      try {
+        for (const [id, o] of Object.entries(ordersCache)) {
+          if (["approved","rejected","cancelled"].includes(o.status)) await remove(ref(db, `orders/${id}`));
+        }
+        for (const [id, w] of Object.entries(withdrawalsCache)) {
+          if (["approved","rejected"].includes(w.status)) await remove(ref(db, `withdrawals/${id}`));
+        }
+        alert("Cache & riwayat selesai dibersihkan.");
+      } catch (err) { alert("Gagal clear cache: " + err.message); }
+    };
+
+    window.toggleStoreStatus = async () => {
+      const newState = !storeOpenState;
+      await update(ref(db, "settings"), { storeOpen: newState });
+      // Notif channel ditangani di listener settings (hindari double)
+    };
+
+    window.openStoreWithQuota = async () => {
+      const target = Math.max(0, Number(document.getElementById("quotaTargetInput").value || 0));
+      pendingQuotaMsg = target;
+      await update(ref(db, "settings"), { storeOpen: true, quotaTarget: target, collectedInBatch: 0 });
+      alert(`Toko dibuka dengan target tampungan ${target > 0 ? target + " nomor" : "tanpa batas"}!`);
+    };
+    window.resetQuotaBatch = async () => { await update(ref(db, "settings"), { collectedInBatch: 0 }); };
+
+    window.applyBulkSetoran = async () => {
+      const target = Math.max(0, Number(document.getElementById("bulkQuotaTarget").value || 0));
+      const fill = Math.max(0, Number(document.getElementById("bulkFillAmount").value || 0));
+      if (fill <= 0) return alert("Jumlah bulk setoran harus lebih dari 0.");
+      if (target > 0 && fill > target) return alert(`Jumlah bulk (${fill}) melebihi target kuota (${target}).`);
+      const remaining = target > 0 ? target - fill : null;
+      const payload = { collectedInBatch: fill, quotaTarget: target };
+      if (target > 0 && remaining === 0) payload.storeOpen = false;
+      await update(ref(db, "settings"), payload);
+      alert(`Bulk setoran diterapkan!\nTarget: ${target > 0 ? target : "∞"}\nTerkumpul: ${fill}\nSisa: ${remaining === null ? "∞" : remaining}`);
+    };
+
+    window.sendBroadcastPopup = async () => {
+      const inp = document.getElementById("broadcastInput");
+      const text = (inp?.value || "").trim();
+      if (!text) return alert("Tulis isi broadcast dulu.");
+      const durationSec = Math.max(3, Math.min(120, Number(document.getElementById("broadcastDurationInput")?.value || 10)));
+      await set(ref(db, "broadcast"), { text, timestamp: Date.now(), durationSec });
+      await update(ref(db, "settings"), { broadcastDurationSec: durationSec });
+      await sendChannelNotify(`📢 <b>PENGUMUMAN</b>\n\n${text}`);
+      inp.value = "";
+      alert(`Broadcast terkirim! Popup ${durationSec} detik di user + notif Channel.`);
+    };
+
+    window.saveMinWithdraw = async () => {
+      const v = Number(document.getElementById("minWithdrawInput").value);
+      if (!v || v < 1000) return alert("Minimal withdraw minimal Rp 1.000.");
+      await update(ref(db, "settings"), { minWithdraw: v });
+      alert("Minimal withdraw disimpan!");
+    };
+
+    window.toggleWithdrawOpen = async () => {
+      const newState = !withdrawOpenState;
+      if (!newState) {
+        // Tutup WD: jangan kirim notif channel dulu sampai alasan disimpan/diubah
+        skipWdCloseChannelNotif = true;
+        await update(ref(db, "settings"), {
+          withdrawOpen: false,
+          withdrawClosedReason: withdrawClosedReasonState || "Penarikan saldo sementara dinonaktifkan admin."
+        });
+      } else {
+        skipWdCloseChannelNotif = false;
+        await update(ref(db, "settings"), {
+          withdrawOpen: true,
+          withdrawClosedReason: ""
+        });
+      }
+    };
+
+    window.saveWithdrawClosedReason = async () => {
+      const r = document.getElementById("wdClosedReasonInput").value.trim();
+      if (!r) return alert("Tulis alasan penutupan withdraw.");
+      skipWdCloseChannelNotif = false;
+      await update(ref(db, "settings"), { withdrawClosedReason: r, withdrawOpen: false });
+      await sendChannelNotify(
+        `🔴 <b>Withdraw TUTUP</b>\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `Penarikan saldo sedang <b>DITUTUP</b> sementara.\n` +
+        `Alasan: ${r}`
+      );
+      alert("Alasan penutupan withdraw disimpan & notif channel terkirim!");
+    };
+
+    window.saveReferralBonuses = async () => {
+      const signup = Math.max(0, Number(document.getElementById("refBonusSignupInput").value || 0));
+      const sell = Math.max(0, Number(document.getElementById("refBonusSellInput").value || 0));
+      await update(ref(db, "settings"), { refBonusSignup: signup, refBonusSell: sell });
+      alert("Bonus referral disimpan!");
+    };
+
+    function updateBadges() {
+      const pendingOrders = Object.values(ordersCache).filter(o => ["waiting_admin","waiting_otp","otp_submitted"].includes(o.status)).length;
+      setBadge("badge-orders", pendingOrders);
+      const pendingWd = Object.values(withdrawalsCache).filter(w => w.status === "pending").length;
+      setBadge("badge-withdrawals", pendingWd);
+      const pendingAppeals = Object.values(appealsCache).filter(a => a.status === "pending").length;
+      setBadge("badge-appeals", pendingAppeals);
+      let unreadChat = 0;
+      Object.entries(chatsCache).forEach(([u, msgs]) => {
+        const lastSeen = Number(lastSeenChatCounts[u] || 0);
+        const lastMsg = Object.values(msgs || {}).filter(m => m.text !== "Admin akan membalas secepat waktu").sort((a,b) => b.timestamp - a.timestamp)[0];
+        if (lastMsg && lastMsg.sender === "user" && lastMsg.timestamp > lastSeen) unreadChat++;
+      });
+      setBadge("badge-chat-sidebar", unreadChat);
+    }
+    function setBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count > 0) { el.textContent = count > 99 ? "99+" : count; el.classList.remove("hidden"); }
+      else el.classList.add("hidden");
+    }
+
+    function refreshSummaryBoxes() {
+      const usersArr = Object.values(usersCache);
+      const totalUserBalance = usersArr.reduce((sum, u) => sum + Number(u.balance || 0), 0);
+      document.getElementById("statAllUsersBalance").textContent = fmtRp(totalUserBalance);
+      document.getElementById("statTotalUsers").textContent = usersArr.length;
+      const wdArr = Object.values(withdrawalsCache);
+      const totalPaid = wdArr.filter(w => w.status === "approved").reduce((sum, w) => sum + Number(w.netAmount ?? w.amount ?? 0), 0);
+      const totalPendingWd = wdArr.filter(w => w.status === "pending").reduce((sum, w) => sum + Number(w.amount || 0), 0);
+      document.getElementById("statTotalPaid").textContent = fmtRp(totalPaid);
+      document.getElementById("statPendingWdAmount").textContent = fmtRp(totalPendingWd);
+      const appealsArr = Object.values(appealsCache);
+      document.getElementById("statPendingAppeals").textContent = appealsArr.filter(a => a.status === "pending").length;
+      document.getElementById("statQuotaBatch").textContent = `${collectedInBatchState} / ${quotaTargetState || "∞"}`;
+    }
+
+    function fillSettingsInputs() {
+      const s = settingsCache;
+      const qInput = document.getElementById("quotaTargetInput");
+      if (qInput) qInput.value = quotaTargetState;
+      const defInput = document.getElementById("defaultCountryPriceInput");
+      if (defInput) defInput.value = s.defaultPrice ?? 1300;
+      const minWdInput = document.getElementById("minWithdrawInput");
+      if (minWdInput) minWdInput.value = minWithdrawState;
+      const rsInput = document.getElementById("refBonusSignupInput");
+      if (rsInput) rsInput.value = refBonusSignupState;
+      const rjInput = document.getElementById("refBonusSellInput");
+      if (rjInput) rjInput.value = refBonusSellState;
+    }
+
+    function renderToolsPage() {
+      const chId = document.getElementById("tgChannelIdInput");
+      const chUrl = document.getElementById("tgChannelUrlInput");
+      if (chId && document.activeElement !== chId) chId.value = tgChannelId;
+      if (chUrl && document.activeElement !== chUrl) chUrl.value = tgChannelUrl;
+      if (!document.getElementById("bulkWdNominalGrid")?.children?.length) renderBulkWdNominalGrid();
+      updateBulkWdUI();
+      updateBulkSetoranUI();
+      const bd = document.getElementById("broadcastDurationInput");
+      if (bd && settingsCache.broadcastDurationSec) bd.value = settingsCache.broadcastDurationSec;
+      const wdInt = document.getElementById("bulkWdIntervalInput");
+      const scInt = document.getElementById("bulkSuccessIntervalInput");
+      if (wdInt && document.activeElement !== wdInt) wdInt.value = bulkWdIntervalSec;
+      if (scInt && document.activeElement !== scInt) scInt.value = bulkSuccessIntervalSec;
+    }
+
+    function getTopUsers(by) {
+      return Object.values(usersCache || {})
+        .filter(u => u && u.username)
+        .sort((a, b) => {
+          if (by === "balance") return Number(b.balance || 0) - Number(a.balance || 0);
+          return Number(b.totalSold || 0) - Number(a.totalSold || 0);
+        })
+        .slice(0, 10);
+    }
+
+    function renderTopLists() {
+      const topBal = getTopUsers("balance");
+      const topSold = getTopUsers("sold");
+      const balEl = document.getElementById("topBalanceList");
+      const soldEl = document.getElementById("topSoldList");
+      if (balEl) {
+        balEl.innerHTML = topBal.length ? topBal.map((u, i) => `
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+            <span class="font-bold text-slate-800 truncate">${i + 1}. @${escapeHtml(u.username)}</span>
+            <span class="text-emerald-700 font-bold shrink-0">${fmtRp(u.balance || 0)}</span>
+            <span class="text-slate-500 shrink-0">${Number(u.totalSold || 0)} jual</span>
+          </div>
+        `).join("") : `<p class="text-slate-400 text-center py-4">Belum ada data user.</p>`;
+      }
+      if (soldEl) {
+        soldEl.innerHTML = topSold.length ? topSold.map((u, i) => `
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+            <span class="font-bold text-slate-800 truncate">${i + 1}. @${escapeHtml(u.username)}</span>
+            <span class="text-navy-800 font-bold shrink-0">${Number(u.totalSold || 0)} jual</span>
+            <span class="text-slate-500 shrink-0">${fmtRp(u.balance || 0)}</span>
+          </div>
+        `).join("") : `<p class="text-slate-400 text-center py-4">Belum ada data user.</p>`;
+      }
+    }
+
+    window.sendTopToChannel = async (type) => {
+      const list = getTopUsers(type === "sold" ? "sold" : "balance");
+      if (!list.length) return alert("Belum ada data user.");
+      const title = type === "sold" ? "🔥 Top 10 Jual" : "🏆 Top 10 Saldo";
+      const lines = list.map((u, i) => {
+        if (type === "sold") return `${i + 1}. @${u.username} — ${Number(u.totalSold || 0)} jual · ${fmtRp(u.balance || 0)}`;
+        return `${i + 1}. @${u.username} — ${fmtRp(u.balance || 0)} · ${Number(u.totalSold || 0)} jual`;
+      });
+      await sendChannelNotify(`${title}\n━━━━━━━━━━━━━━\n${lines.join("\n")}`);
+      alert("Top 10 terkirim ke channel!");
+    };
+
+    window.sendFakeTopSoldToChannel = async () => {
+      const count = Math.max(1, Math.min(50, Number(document.getElementById("fakeTopCountInput")?.value || 10)));
+      let minSold = Math.max(1, Number(document.getElementById("fakeTopMinSold")?.value || 5));
+      let maxSold = Math.max(minSold, Number(document.getElementById("fakeTopMaxSold")?.value || 120));
+      const used = new Set();
+      const rows = [];
+      for (let i = 0; i < count; i++) {
+        let name = generateRandomUsername();
+        let guard = 0;
+        while (used.has(name) && guard < 20) { name = generateRandomUsername(); guard++; }
+        used.add(name);
+        const sold = Math.floor(Math.random() * (maxSold - minSold + 1)) + minSold;
+        const balance = sold * (Math.floor(Math.random() * 8000) + 2000);
+        rows.push({ name, sold, balance });
+      }
+      rows.sort((a, b) => b.sold - a.sold);
+      const lines = rows.map((r, i) => `${i + 1}. @${r.name} — ${r.sold} jual · ${fmtRp(r.balance)}`);
+      await sendChannelNotify(`🔥 <b>Top ${count} Penjualan</b>\n━━━━━━━━━━━━━━\n${lines.join("\n")}`);
+      alert(`Top ${count} penjualan (fake) terkirim ke channel!`);
+    };
+
+    function showAdminDashboard() {
+      document.getElementById("adminLoginScreen").classList.add("hidden");
+      document.getElementById("adminDashboard").classList.remove("hidden");
+      if (sidebarCollapsed) document.body.classList.add("sidebar-collapsed");
+
+      onValue(ref(db, "settings"), (snap) => {
+        const s = snap.val() || {};
+        settingsCache = s;
+        const newStoreOpen = s.storeOpen !== undefined ? Boolean(s.storeOpen) : true;
+        storeOpenState = newStoreOpen;
+        quotaTargetState = Number(s.quotaTarget || 0);
+        collectedInBatchState = Number(s.collectedInBatch || 0);
+        withdrawOpenState = s.withdrawOpen !== undefined ? Boolean(s.withdrawOpen) : true;
+        withdrawClosedReasonState = s.withdrawClosedReason || "";
+        minWithdrawState = Number(s.minWithdraw || 10000);
+        refBonusSignupState = Number(s.refBonusSignup || 100);
+        refBonusSellState = Number(s.refBonusSell || 500);
+        tgChannelId = s.telegramChannelId || "";
+        tgChannelUrl = s.telegramChannelUrl || "";
+        bulkWithdrawCount = Number(s.totalWithdrawBulk || 0);
+        if (s.bulkWdIntervalSec) bulkWdIntervalSec = Math.max(1, Number(s.bulkWdIntervalSec));
+        if (s.bulkSuccessIntervalSec) bulkSuccessIntervalSec = Math.max(1, Number(s.bulkSuccessIntervalSec));
+
+        if (previousStoreOpen !== null && previousStoreOpen !== newStoreOpen) {
+          if (newStoreOpen) {
+            const quotaPart = pendingQuotaMsg !== null
+              ? `\n📦 Kuota  : ${pendingQuotaMsg > 0 ? pendingQuotaMsg + " nomor" : "tanpa batas"}`
+              : "";
+            pendingQuotaMsg = null;
+            sendChannelNotify(
+              `🟢 <b>Toko BUKA</b>\n` +
+              `━━━━━━━━━━━━━━\n` +
+              `Toko WS SEL telah <b>DIBUKA</b> kembali.${quotaPart}\n` +
+              `Silakan setor nomor WhatsApp Anda sekarang!`
+            );
+          } else {
+            pendingQuotaMsg = null;
+            sendChannelNotify(
+              `🔴 <b>Toko TUTUP</b>\n` +
+              `━━━━━━━━━━━━━━\n` +
+              `Toko WS SEL sedang <b>DITUTUP</b> sementara.\n` +
+              `Mohon tunggu informasi selanjutnya.`
+            );
+          }
+        }
+        previousStoreOpen = newStoreOpen;
+
+        const newWdOpen = s.withdrawOpen !== undefined ? Boolean(s.withdrawOpen) : true;
+        if (previousWithdrawOpen !== null && previousWithdrawOpen !== newWdOpen) {
+          if (newWdOpen) {
+            skipWdCloseChannelNotif = false;
+            sendChannelNotify(
+              `🟢 <b>Withdraw BUKA</b>\n` +
+              `━━━━━━━━━━━━━━\n` +
+              `Penarikan saldo telah <b>DIBUKA</b>.\n` +
+              `User dapat menarik saldo sekarang.`
+            );
+          } else if (!skipWdCloseChannelNotif) {
+            const reason = (s.withdrawClosedReason || "").trim();
+            sendChannelNotify(
+              `🔴 <b>Withdraw TUTUP</b>\n` +
+              `━━━━━━━━━━━━━━\n` +
+              `Penarikan saldo sedang <b>DITUTUP</b> sementara.` +
+              (reason ? `\nAlasan: ${reason}` : "")
+            );
+          }
+        }
+        previousWithdrawOpen = newWdOpen;
+
+        if (Array.isArray(s.bulkWithdrawQueue) && s.bulkWithdrawQueue.length && !bulkWithdrawRunning) {
+          bulkWdQueue = s.bulkWithdrawQueue.slice();
+          bulkWithdrawCount = bulkWdQueue.length;
+          startBulkWithdrawNotif();
+        } else if (bulkWithdrawCount > 0 && !bulkWithdrawRunning && bulkWdQueue.length) {
+          startBulkWithdrawNotif();
+        }
+
+        const btn = document.getElementById("storeToggleBtn");
+        const dot = document.getElementById("storeToggleDot");
+        const txt = document.getElementById("storeToggleText");
+        if (storeOpenState) {
+          btn.className = "px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 bg-emerald-50 text-emerald-700 border-emerald-200";
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          txt.textContent = "TOKO: BUKA";
+        } else {
+          btn.className = "px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 bg-red-50 text-red-700 border-red-200";
+          dot.className = "w-2 h-2 rounded-full bg-red-500";
+          txt.textContent = "TOKO: TUTUP";
+        }
+        document.getElementById("adminQuotaBadge").textContent = `${collectedInBatchState} / ${quotaTargetState || "∞"}`;
+        document.getElementById("bulkCurrentTarget").textContent = quotaTargetState > 0 ? quotaTargetState : "∞";
+        document.getElementById("bulkCurrentCollected").textContent = collectedInBatchState;
+        const rem = quotaTargetState > 0 ? Math.max(0, quotaTargetState - collectedInBatchState) : null;
+        document.getElementById("bulkCurrentRemaining").textContent = rem === null ? "∞" : rem;
+        document.getElementById("statQuotaBatch").textContent = `${collectedInBatchState} / ${quotaTargetState || "∞"}`;
+
+        const qInput = document.getElementById("quotaTargetInput");
+        if (document.activeElement !== qInput && qInput) qInput.value = quotaTargetState;
+        const bulkQ = document.getElementById("bulkQuotaTarget");
+        if (document.activeElement !== bulkQ && bulkQ) bulkQ.value = quotaTargetState;
+        const defInput = document.getElementById("defaultCountryPriceInput");
+        if (document.activeElement !== defInput && defInput) defInput.value = s.defaultPrice ?? 1300;
+        const minWdInput = document.getElementById("minWithdrawInput");
+        if (document.activeElement !== minWdInput && minWdInput) minWdInput.value = minWithdrawState;
+        const rsInput = document.getElementById("refBonusSignupInput");
+        if (document.activeElement !== rsInput && rsInput) rsInput.value = refBonusSignupState;
+        const rjInput = document.getElementById("refBonusSellInput");
+        if (document.activeElement !== rjInput && rjInput) rjInput.value = refBonusSellState;
+
+        const wdBtn = document.getElementById("wdToggleBtn");
+        const wdTxt = document.getElementById("wdToggleText");
+        const wdReasonBox = document.getElementById("wdClosedReasonBox");
+        if (withdrawOpenState) {
+          wdBtn.className = "px-4 py-2 rounded-xl text-xs font-bold border transition bg-emerald-50 text-emerald-700 border-emerald-200";
+          wdTxt.textContent = "WITHDRAW: BUKA";
+          wdReasonBox.classList.add("hidden");
+        } else {
+          wdBtn.className = "px-4 py-2 rounded-xl text-xs font-bold border transition bg-red-50 text-red-700 border-red-200";
+          wdTxt.textContent = "WITHDRAW: TUTUP";
+          wdReasonBox.classList.remove("hidden");
+          const ri = document.getElementById("wdClosedReasonInput");
+          if (document.activeElement !== ri && ri) ri.value = withdrawClosedReasonState;
+        }
+        refreshSummaryBoxes();
+        if (currentPage === "tools") renderToolsPage();
+      });
+
+      onValue(query(ref(db, "users"), limitToLast(200)), (snap) => {
+        usersCache = snap.val() || {};
+        refreshSummaryBoxes();
+        renderTopLists();
+        if (currentPage === "users") renderUsersTable();
+      });
+      onValue(query(ref(db, "orders"), limitToLast(500)), (snap) => {
+        ordersCache = snap.val() || {};
+        updateBadges();
+        if (currentPage === "orders") renderOrders();
+        refreshOrdersStats();
+      });
+      onValue(ref(db, "countries"), (snap) => {
+        countriesCache = snap.val() || {};
+        if (currentPage === "countries") renderCountries();
+      });
+      onValue(query(ref(db, "withdrawals"), limitToLast(100)), (snap) => {
+        withdrawalsCache = snap.val() || {};
+        refreshSummaryBoxes();
+        updateBadges();
+        if (currentPage === "withdrawals") renderWithdrawals();
+      });
+      onValue(query(ref(db, "chats"), limitToLast(50)), (snap) => {
+        chatsCache = snap.val() || {};
+        updateBadges();
+      });
+      onValue(ref(db, "appeals"), (snap) => {
+        appealsCache = snap.val() || {};
+        refreshSummaryBoxes();
+        updateBadges();
+        if (currentPage === "appeals") renderAppeals();
+      });
+
+      const initial = (location.hash || "#dashboard").replace("#", "");
+      goPage(PAGE_META[initial] ? initial : "dashboard");
+    }
+
+    function refreshOrdersStats() {
+      const list = Object.values(ordersCache);
+      document.getElementById("statPendingOrders").textContent = list.filter(o => ["waiting_admin","waiting_otp","otp_submitted"].includes(o.status)).length;
+      // Prefer persistent counter so ACC count keeps growing beyond query window
+      const persistent = Number(settingsCache?.totalApprovedCount);
+      const fromCache = list.filter(o => o.status === "approved").length;
+      document.getElementById("statApprovedOrders").textContent = persistent > 0 ? Math.max(persistent, fromCache) : fromCache;
+    }
+
+    const ORDER_REJECT_REASONS = ["OTP tidak valid / salah", "Nomor sudah pernah digunakan", "Nomor tidak bisa menerima OTP", "Nomor tidak aktif", "Harga tidak sesuai", "Duplikat / spam setoran", "Dibatalkan oleh sistem", "Lainnya (tulis manual)"];
+    const WD_REJECT_REASONS = ["Nomor rekening tidak valid", "Nama pemilik tidak sesuai", "Saldo tidak mencukupi", "Metode pembayaran gangguan", "Akun terindikasi fraud", "Dibatalkan oleh sistem", "Lainnya (tulis manual)"];
+
+    window.openRejectModal = (kind, id, labelText) => {
+      rejectContext = { kind, id };
+      document.getElementById("rejectModalTitle").textContent = kind === "order" ? "Reject Setoran Nomor" : "Reject Penarikan (Withdraw)";
+      document.getElementById("rejectModalSubtitle").textContent = labelText || "Tuliskan alasan penolakan untuk user.";
+      document.getElementById("rejectReasonInput").value = "";
+      const sel = document.getElementById("rejectQuickSelect");
+      const reasons = kind === "order" ? ORDER_REJECT_REASONS : WD_REJECT_REASONS;
+      sel.innerHTML = `<option value="">-- Pilih alasan cepat --</option>` + reasons.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+      document.getElementById("rejectModal").classList.remove("hidden");
+      document.getElementById("rejectReasonInput").focus();
+    };
+    window.applyQuickRejectReason = () => {
+      const val = document.getElementById("rejectQuickSelect").value;
+      if (val && !val.startsWith("Lainnya")) document.getElementById("rejectReasonInput").value = val;
+      else if (val.startsWith("Lainnya")) { document.getElementById("rejectReasonInput").value = ""; document.getElementById("rejectReasonInput").focus(); }
+    };
+    window.closeRejectModal = () => { rejectContext = null; document.getElementById("rejectModal").classList.add("hidden"); };
+
+    window.submitRejectReason = async () => {
+      if (!rejectContext) return;
+      const reason = document.getElementById("rejectReasonInput").value.trim();
+      if (!reason) return alert("Silakan isi alasan penolakan terlebih dahulu.");
+      const { kind, id } = rejectContext;
+      if (kind === "order") {
+        const o = ordersCache[id];
+        await update(ref(db, `orders/${id}`), { status: "rejected", rejectReason: reason });
+        if (o) {
+          await sendUserTelegram(o.username,
+            `❌ <b>Setoran Ditolak</b>\n` +
+            `━━━━━━━━━━━━━━\n` +
+            `📱 Nomor : <code>${o.formattedPhone || o.phone || "-"}</code>\n` +
+            `🌍 Negara : ${o.countryName || "-"}\n` +
+            `📌 Alasan : ${reason}\n\n` +
+            `Silakan cek syarat nomor atau hubungi admin.`
+          );
+        }
+      } else if (kind === "wd") {
+        const w = withdrawalsCache[id];
+        if (w && w.status === "pending") {
+          await update(ref(db, `users/${w.username}`), { balance: increment(Number(w.amount || 0)) });
+          await update(ref(db, `withdrawals/${id}`), { status: "rejected", rejectReason: reason });
+          await sendUserTelegram(w.username,
+            `❌ <b>Withdraw Ditolak</b>\n` +
+            `━━━━━━━━━━━━━━\n` +
+            `💰 Nominal : ${fmtRp(w.amount || 0)}\n` +
+            `📌 Alasan : ${reason}\n\n` +
+            `Saldo dikembalikan ke akun kamu.`
+          );
+        }
+      }
+      closeRejectModal();
+    };
+
+    window.copyText = async (text, label) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`✅ ${label || "Teks"} disalin: ${text}`);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(`✅ ${label || "Teks"} disalin`); }
+        catch (_) { alert("Gagal menyalin: " + text); }
+        document.body.removeChild(ta);
+      }
+    };
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      let t = document.getElementById("adminToast");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "adminToast";
+        t.className = "fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg";
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.display = "block";
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { t.style.display = "none"; }, 1800);
+    }
+
+    function renderOrders() {
+      const q = (document.getElementById("searchOrders")?.value || "").toLowerCase().trim();
+      const f = document.getElementById("filterOrders")?.value || "all";
+      let list = Object.entries(ordersCache).map(([id, v]) => ({ id, ...v })).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (f !== "all") list = list.filter(o => o.status === f);
+      if (q) list = list.filter(o =>
+        (o.formattedPhone || o.phone || "").toLowerCase().includes(q) ||
+        (o.username || "").toLowerCase().includes(q) ||
+        (o.countryName || "").toLowerCase().includes(q)
+      );
+      const container = document.getElementById("adminOrdersList");
+      if (!list.length) { container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Tidak ada setoran yang cocok.</p>`; return; }
+      container.innerHTML = list.map(o => {
+        const statusLabel = {
+          waiting_admin: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Menunggu Get OTP</span>`,
+          waiting_otp: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-navy-50 text-navy-800 border border-navy-100">Menunggu OTP User</span>`,
+          otp_submitted: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">OTP Masuk: ${escapeHtml(o.otp)}</span>`,
+          approved: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">ACC</span>`,
+          rejected: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">Reject</span>`,
+          cancelled: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Dibatalkan</span>`
+        }[o.status] || o.status;
+        const isActive = ["waiting_admin","waiting_otp","otp_submitted"].includes(o.status);
+        const reasonText = (o.status === "rejected" && o.rejectReason) ? `<p class="text-[11px] text-red-600 mt-1">Alasan: ${escapeHtml(o.rejectReason)}</p>` : "";
+        let timerHtml = "";
+        if (o.status === "waiting_otp") {
+          const startedAt = Number(o.otpStartedAt || o.createdAt || Date.now());
+          const elapsed = Date.now() - startedAt;
+          const remaining = Math.max(0, OTP_TIMEOUT_MS - elapsed);
+          const secs = Math.ceil(remaining / 1000);
+          timerHtml = `<p class="text-[11px] text-navy-800 font-bold mt-1 otp-timer" data-order-id="${o.id}" data-started="${startedAt}">⏱ Sisa waktu OTP: <span class="otp-countdown">${secs}</span> detik</p>`;
+        }
+        const phoneText = o.formattedPhone || o.phone || "";
+        const copyPhoneBtn = `<button onclick="copyText('${escapeHtml(phoneText)}', 'Nomor')" class="copy-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-navy-100 text-slate-700 hover:text-navy-800 border border-slate-200 shrink-0" title="Copy nomor">📋 Copy</button>`;
+        let copyOtpBtn = "";
+        if (o.otp) {
+          copyOtpBtn = `<button onclick="copyText('${escapeHtml(o.otp)}', 'OTP')" class="copy-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-100 hover:bg-blue-200 text-blue-800 border border-blue-200 shrink-0" title="Copy OTP">📋 Copy OTP</button>`;
+        }
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-white">
+            <div class="flex-1 min-w-[200px]">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(phoneText)}</span>
+                ${copyPhoneBtn}
+                <span class="text-xs text-slate-500">(${escapeHtml(o.countryName)})</span>
+                ${statusLabel}
+                ${copyOtpBtn}
+              </div>
+              <p class="text-xs text-slate-500 mt-1">User: <strong class="text-slate-700">@${escapeHtml(o.username)}</strong> • Tarif: <strong class="text-navy-800">${fmtRp(o.price)}</strong></p>
+              ${reasonText}
+              ${timerHtml}
+            </div>
+            ${isActive ? `
+              <div class="flex items-center gap-2 flex-wrap">
+                ${o.status === "waiting_admin" ? `<button onclick="adminGetOtp('${o.id}')" class="px-3.5 py-2 bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold rounded-xl transition">Get OTP</button>` : ""}
+                <button onclick="adminApproveOrder('${o.id}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">ACC</button>
+                <button onclick="openRejectModal('order', '${o.id}', 'Nomor ${escapeHtml(phoneText)} dari @${escapeHtml(o.username)}')" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-xl transition">Reject</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+      startOrderTimers();
+    }
+
+    let orderTimerInterval = null;
+    function startOrderTimers() {
+      if (orderTimerInterval) clearInterval(orderTimerInterval);
+      orderTimerInterval = setInterval(() => {
+        document.querySelectorAll(".otp-timer").forEach(el => {
+          const startedAt = Number(el.dataset.started || 0);
+          const orderId = el.dataset.orderId;
+          const elapsed = Date.now() - startedAt;
+          const remaining = Math.max(0, OTP_TIMEOUT_MS - elapsed);
+          const secs = Math.ceil(remaining / 1000);
+          const span = el.querySelector(".otp-countdown");
+          if (span) span.textContent = secs;
+          if (remaining <= 0) autoRejectExpiredOrderAdmin(orderId);
+        });
+      }, 500);
+    }
+
+    async function autoRejectExpiredOrderAdmin(orderId) {
+      try {
+        const snap = await get(ref(db, `orders/${orderId}`));
+        if (!snap.exists()) return;
+        const o = snap.val();
+        if (o.status !== "waiting_otp") return;
+        await update(ref(db, `orders/${orderId}`), {
+          status: "rejected",
+          rejectReason: "Waktu habis — user tidak mengirim OTP dalam 1 menit"
+        });
+      } catch (_) {}
+    }
+
+    window.adminGetOtp = async (orderId) => {
+      await update(ref(db, `orders/${orderId}`), { status: "waiting_otp", otpStartedAt: Date.now() });
+      try {
+        const snap = await get(ref(db, `orders/${orderId}`));
+        if (snap.exists()) {
+          const o = snap.val();
+          await sendUserTelegram(o.username,
+            `🔑 <b>Kode OTP Diminta</b>\n` +
+            `━━━━━━━━━━━━━━\n` +
+            `📱 Nomor : <code>${o.formattedPhone || o.phone || "-"}</code>\n` +
+            `🌍 Negara : ${o.countryName || "-"}\n` +
+            `⏰ Waktu : 1 menit\n\n` +
+            `Segera buka aplikasi dan kirim kode OTP sekarang.`
+          );
+        }
+      } catch (_) {}
+    };
+
+    window.adminApproveOrder = async (orderId) => {
+      const snap = await get(ref(db, `orders/${orderId}`));
+      if (!snap.exists()) return;
+      const o = snap.val();
+      if (o.status === "approved") return;
+      // Mark approved first to prevent double-ACC race
+      await update(ref(db, `orders/${orderId}`), { status: "approved", approvedAt: Date.now() });
+      const price = Number(o.price || 0);
+      if (o.username) {
+        await update(ref(db, `users/${o.username}`), {
+          balance: increment(price),
+          totalSold: increment(1),
+          totalEarned: increment(price)
+        });
+        // Referral bonus (atomic)
+        const uSnap = await get(ref(db, `users/${o.username}`));
+        const u = uSnap.exists() ? uSnap.val() : {};
+        const refBy = u.referredBy || o.referredBy;
+        if (refBy) {
+          const settingsSnap = await get(ref(db, "settings"));
+          const s = settingsSnap.val() || {};
+          const sellBonus = Number(s.refBonusSell || REF_SELL_BONUS_DEFAULT);
+          await update(ref(db, `users/${refBy}`), {
+            balance: increment(sellBonus),
+            referralEarned: increment(sellBonus)
+          });
+        }
+      }
+      // Persistent ACC counter (not limited by order query window)
+      await update(ref(db, "settings"), { totalApprovedCount: increment(1) });
+      await sendChannelNotify(
+        `✅ <b>Jual Berhasil</b>\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `👤 User   : @${o.username || "-"}\n` +
+        `📱 Nomor  : <code>${maskPhone(o.formattedPhone || o.phone)}</code>\n` +
+        `🌍 Negara : ${o.countryName || "-"}\n` +
+        `💰 Harga  : ${fmtRp(price)}\n` +
+        `📌 Status : <b>ACC</b>`
+      );
+      await sendUserTelegram(o.username,
+        `✅ <b>Setoran Diterima (ACC)</b>\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `📱 Nomor : <code>${o.formattedPhone || o.phone || "-"}</code>\n` +
+        `🌍 Negara : ${o.countryName || "-"}\n` +
+        `💰 Kredit : <b>${fmtRp(price)}</b>\n` +
+        `📌 Status : ACC\n\n` +
+        `Saldo kamu sudah ditambahkan.`
+      );
+    };
+
+    window.saveDefaultCountryPrice = async () => {
+      const val = Number(document.getElementById("defaultCountryPriceInput").value);
+      if (!val || val < 100) return alert("Masukkan harga default minimal Rp 100.");
+      await update(ref(db, "settings"), { defaultPrice: val });
+      alert("Harga semua negara lain berhasil disimpan!");
+    };
+
+    window.saveCountryRate = async (e) => {
+      e.preventDefault();
+      const flag = document.getElementById("countryFlagInput").value.trim() || "🌐";
+      const name = document.getElementById("countryNameInput").value.trim();
+      let dial = document.getElementById("countryDialInput").value.trim().replace(/\s+/g, "");
+      if (!dial.startsWith("+")) dial = "+" + dial;
+      const price = Number(document.getElementById("countryPriceInput").value);
+      const key = "code_" + dial.replace(/[^0-9]/g, "");
+      await set(ref(db, `countries/${key}`), { flag, name, dial, price });
+      e.target.reset();
+    };
+
+    function renderCountries() {
+      const q = (document.getElementById("searchCountries")?.value || "").toLowerCase().trim();
+      let entries = Object.entries(countriesCache);
+      if (q) entries = entries.filter(([id, c]) => (c.name || "").toLowerCase().includes(q) || (c.dial || "").toLowerCase().includes(q));
+      const el = document.getElementById("adminCountriesList");
+      if (!entries.length) { el.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Tidak ada negara yang cocok.</p>`; return; }
+      el.innerHTML = entries.map(([id, c]) => `
+        <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="font-bold text-sm text-slate-900">${escapeHtml(c.flag || "🌐")} ${escapeHtml(c.name)}</span>
+            <span class="ml-2 text-xs font-semibold text-slate-500">${escapeHtml(c.dial)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm text-navy-800 mr-1">${fmtRp(c.price)}</span>
+            <button onclick="openEditCountryModal('${id}')" class="px-2.5 py-1 text-xs font-semibold text-navy-800 bg-navy-50 hover:bg-navy-100 rounded-lg border border-navy-100">Edit</button>
+            <button onclick="deleteCountry('${id}')" class="px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg border border-red-200">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.openEditCountryModal = (id) => {
+      const c = countriesCache[id]; if (!c) return;
+      document.getElementById("editCountryId").value = id;
+      document.getElementById("editCountryFlag").value = c.flag || "🌐";
+      document.getElementById("editCountryName").value = c.name || "";
+      document.getElementById("editCountryDial").value = c.dial || "";
+      document.getElementById("editCountryPrice").value = c.price || 0;
+      document.getElementById("editCountryModal").classList.remove("hidden");
+    };
+    window.closeEditCountryModal = () => document.getElementById("editCountryModal").classList.add("hidden");
+    window.saveEditedCountry = async () => {
+      const id = document.getElementById("editCountryId").value;
+      const flag = document.getElementById("editCountryFlag").value.trim() || "🌐";
+      const name = document.getElementById("editCountryName").value.trim();
+      let dial = document.getElementById("editCountryDial").value.trim().replace(/\s+/g, "");
+      if (!dial.startsWith("+")) dial = "+" + dial;
+      const price = Number(document.getElementById("editCountryPrice").value);
+      if (!name || !dial || price < 100) return alert("Lengkapi data negara dan harga minimal Rp 100.");
+      await update(ref(db, `countries/${id}`), { flag, name, dial, price });
+      closeEditCountryModal();
+    };
+    window.deleteCountry = async (id) => {
+      if (!confirm("Hapus negara ini dari daftar?")) return;
+      await remove(ref(db, `countries/${id}`));
+    };
+
+    function renderWithdrawals() {
+      const q = (document.getElementById("searchWd")?.value || "").toLowerCase().trim();
+      const f = document.getElementById("filterWd")?.value || "all";
+      let list = Object.entries(withdrawalsCache).map(([id, v]) => ({ id, ...v })).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (f !== "all") list = list.filter(w => w.status === f);
+      if (q) list = list.filter(w =>
+        (w.username || "").toLowerCase().includes(q) ||
+        (w.method || "").toLowerCase().includes(q) ||
+        (w.accountNumber || "").toLowerCase().includes(q) ||
+        (w.accountName || "").toLowerCase().includes(q)
+      );
+      const el = document.getElementById("adminWdList");
+      if (!list.length) { el.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Tidak ada withdraw yang cocok.</p>`; return; }
+      el.innerHTML = list.map(w => {
+        const reasonText = (w.status === "rejected" && w.rejectReason) ? `<p class="text-[11px] text-red-600 mt-1">Alasan Reject: ${escapeHtml(w.rejectReason)}</p>` : "";
+        const copyAccBtn = `<button onclick="copyText('${escapeHtml(w.accountNumber)}', 'Rekening')" class="copy-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-navy-100 text-slate-700 border border-slate-200" title="Copy rekening">📋 Copy</button>`;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex-1 min-w-[200px]">
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="font-extrabold text-sm text-slate-900">${escapeHtml(w.method)} • <code>${escapeHtml(w.accountNumber)}</code> (${escapeHtml(w.accountName)})</p>
+                ${copyAccBtn}
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">User: <strong>@${escapeHtml(w.username)}</strong> • Nominal: <strong>${fmtRp(w.amount)}</strong> • Bersih: <strong class="text-navy-800">${fmtRp(w.netAmount)}</strong></p>
+              ${reasonText}
+            </div>
+            ${w.status === "pending" ? `
+              <div class="flex gap-2">
+                <button onclick="approveWd('${w.id}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">Setujui</button>
+                <button onclick="openRejectModal('wd', '${w.id}', 'Withdraw ${fmtRp(w.amount)} milik @${escapeHtml(w.username)}')" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-xl">Reject</button>
+              </div>
+            ` : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 uppercase">${escapeHtml(w.status)}</span>`}
+          </div>
+        `;
+      }).join("");
+    }
+    window.approveWd = async (id) => {
+      await update(ref(db, `withdrawals/${id}`), { status: "approved" });
+      const w = withdrawalsCache[id];
+      if (w) {
+        await sendChannelNotify(
+          `💸 <b>Withdraw Berhasil</b>\n` +
+          `━━━━━━━━━━━━━━\n` +
+          `👤 User    : @${w.username}\n` +
+          `💰 Nominal : ${fmtRp(w.amount)}\n` +
+          `📌 Status  : <b>Disetujui</b>`
+        );
+        await sendUserTelegram(w.username,
+          `💸 <b>Withdraw Disetujui</b>\n` +
+          `━━━━━━━━━━━━━━\n` +
+          `💳 Metode : ${w.method || "-"}\n` +
+          `💰 Nominal : ${fmtRp(w.amount)}\n` +
+          `💵 Bersih : ${fmtRp(w.netAmount)}\n` +
+          `📌 Status : Disetujui\n\n` +
+          `Dana sedang diproses ke rekening kamu.`
+        );
+      }
+    };
+
+    function renderUsersTable() {
+      const q = (document.getElementById("searchUsers")?.value || "").toLowerCase().trim();
+      const f = document.getElementById("filterUsers")?.value || "all";
+      let filtered = Object.values(usersCache).slice();
+      if (f === "active") filtered = filtered.filter(u => !u.banned);
+      if (f === "banned") filtered = filtered.filter(u => u.banned);
+      if (q) filtered = filtered.filter(u => (u.username || "").toLowerCase().includes(q) || (u.phone || "").toLowerCase().includes(q));
+      const el = document.getElementById("adminUsersList");
+      if (!filtered.length) { el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada user yang cocok.</p>`; return; }
+      el.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2.5 px-3">Username</th><th class="py-2.5 px-3">Ponsel</th><th class="py-2.5 px-3">Saldo</th><th class="py-2.5 px-3">Referral</th><th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3">Aksi</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${filtered.map(u => {
+              const isUserBanned = Boolean(u.banned);
+              return `<tr>
+                <td class="py-2.5 px-3 font-bold text-slate-900">@${escapeHtml(u.username)}</td>
+                <td class="py-2.5 px-3 text-slate-600">${escapeHtml(u.phone)}</td>
+                <td class="py-2.5 px-3 font-bold text-navy-800">${fmtRp(u.balance)}</td>
+                <td class="py-2.5 px-3 text-slate-600">${u.referralCount || 0} (${fmtRp(u.referralEarned || 0)})</td>
+                <td class="py-2.5 px-3">${isUserBanned ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Banned</span><span class="block text-[10px] text-red-600 mt-0.5">${escapeHtml(u.banReason || "")}</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Aktif</span>`}</td>
+                <td class="py-2.5 px-3"><div class="flex flex-wrap items-center gap-1.5">
+                  <button onclick="openEditUserModal('${u.username}')" class="px-2.5 py-1 rounded-lg font-semibold bg-navy-50 text-navy-800 border border-navy-100">Edit</button>
+                  ${isUserBanned ? `<button onclick="unbanUser('${u.username}')" class="px-2.5 py-1 rounded-lg font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Buka Ban</button>` : `<button onclick="openBanModal('${u.username}')" class="px-2.5 py-1 rounded-lg font-semibold bg-amber-50 text-amber-800 border border-amber-200">Ban</button>`}
+                  <button onclick="deleteUserAccount('${u.username}')" class="px-2.5 py-1 rounded-lg font-semibold bg-red-50 text-red-700 border border-red-200">Hapus</button>
+                </div></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.openEditUserModal = (username) => {
+      const u = usersCache[username]; if (!u) return;
+      document.getElementById("editUserUsername").value = username;
+      document.getElementById("editUserNewPassword").value = "";
+      document.getElementById("editUserBalance").value = Number(u.balance || 0);
+      document.getElementById("editUserPayMethod").value = u.paymentMethod || "";
+      document.getElementById("editUserPayNumber").value = u.paymentAccount || "";
+      document.getElementById("editUserPayName").value = u.paymentName || "";
+      document.getElementById("editUserPayLocked").checked = Boolean(u.paymentLocked);
+      document.getElementById("editUserTelegramId").value = u.telegramId || "";
+      document.getElementById("editUserModal").classList.remove("hidden");
+    };
+    window.closeEditUserModal = () => document.getElementById("editUserModal").classList.add("hidden");
+    window.saveEditedUser = async () => {
+      const username = document.getElementById("editUserUsername").value;
+      const newPass = document.getElementById("editUserNewPassword").value.trim();
+      const newBalance = Math.max(0, Number(document.getElementById("editUserBalance").value || 0));
+      const payMethod = document.getElementById("editUserPayMethod").value;
+      const payNumber = document.getElementById("editUserPayNumber").value.trim();
+      const payName = document.getElementById("editUserPayName").value.trim();
+      const payLocked = document.getElementById("editUserPayLocked").checked;
+      const tgId = document.getElementById("editUserTelegramId").value.trim().replace(/\s+/g, "");
+      const payload = {
+        balance: newBalance,
+        paymentMethod: payMethod || null,
+        paymentAccount: payNumber || null,
+        paymentName: payName || null,
+        paymentLocked: Boolean(payLocked && payMethod && payNumber),
+        telegramId: tgId || null
+      };
+      if (newPass) {
+        if (newPass.length < 4) return alert("Password baru minimal 4 karakter.");
+        payload.password = newPass;
+      }
+      await update(ref(db, `users/${username}`), payload);
+      closeEditUserModal();
+      alert(`Data user @${username} berhasil diperbarui!`);
+    };
+
+    window.openBanModal = (username) => {
+      document.getElementById("banUsernameHidden").value = username;
+      document.getElementById("banUserSubtitle").textContent = `Ban akun @${username}. Pilih alasan atau tulis manual.`;
+      document.getElementById("banReasonInput").value = "";
+      document.getElementById("banQuickSelect").value = "";
+      document.getElementById("banUserModal").classList.remove("hidden");
+    };
+    window.closeBanModal = () => document.getElementById("banUserModal").classList.add("hidden");
+    window.applyQuickBanReason = () => {
+      const val = document.getElementById("banQuickSelect").value;
+      if (val) document.getElementById("banReasonInput").value = val;
+    };
+    window.submitBanUser = async () => {
+      const username = document.getElementById("banUsernameHidden").value;
+      const reason = document.getElementById("banReasonInput").value.trim();
+      if (!reason) return alert("Alasan ban wajib diisi.");
+      await update(ref(db, `users/${username}`), { banned: true, banReason: reason });
+      closeBanModal();
+      alert(`User @${username} telah dibanned.`);
+    };
+    window.unbanUser = async (username) => {
+      await update(ref(db, `users/${username}`), { banned: false, banReason: "" });
+    };
+    window.deleteUserAccount = async (username) => {
+      if (!confirm(`Hapus permanen akun @${username}?`)) return;
+      await remove(ref(db, `users/${username}`));
+    };
+
+    function renderAppeals() {
+      const q = (document.getElementById("searchAppeals")?.value || "").toLowerCase().trim();
+      let list = Object.entries(appealsCache).map(([id, v]) => ({ id, ...v })).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (q) list = list.filter(a => (a.username || "").toLowerCase().includes(q) || (a.reason || "").toLowerCase().includes(q));
+      const el = document.getElementById("adminAppealsList");
+      if (!list.length) { el.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Tidak ada banding yang cocok.</p>`; return; }
+      el.innerHTML = list.map(a => {
+        const statusBadge = a.status === "approved" ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Disetujui</span>`
+          : a.status === "rejected" ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">Ditolak</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>`;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap"><span class="font-extrabold text-sm text-slate-900">@${escapeHtml(a.username)}</span>${statusBadge}</div>
+              <p class="text-xs text-slate-600 mt-1 max-w-xl">"${escapeHtml(a.reason)}"</p>
+            </div>
+            ${a.status === "pending" ? `<div class="flex gap-2">
+              <button onclick="approveAppeal('${a.id}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">Setujui & Buka Ban</button>
+              <button onclick="rejectAppeal('${a.id}')" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-xl">Tolak</button>
+            </div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+    window.approveAppeal = async (id) => {
+      const a = appealsCache[id]; if (!a || a.status !== "pending") return;
+      await update(ref(db, `users/${a.username}`), { banned: false, banReason: "" });
+      await update(ref(db, `appeals/${id}`), { status: "approved" });
+    };
+    window.rejectAppeal = async (id) => {
+      const a = appealsCache[id]; if (!a || a.status !== "pending") return;
+      await update(ref(db, `appeals/${id}`), { status: "rejected" });
+    };
+
+    window.addEventListener("hashchange", () => {
+      const page = (location.hash || "#dashboard").replace("#", "");
+      if (PAGE_META[page] && page !== currentPage) goPage(page);
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 768) document.body.classList.remove("sidebar-open");
+    });
+
+    if (sessionStorage.getItem("wssel_admin_auth") === "1") showAdminDashboard();
+  </script>
+</body>
+</html>
